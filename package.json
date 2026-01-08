@@ -1,0 +1,32 @@
+{
+  "name": "langgraph-cli",
+  "version": "0.1.0",
+  "description": "CLI tool built with LangGraph, TypeScript, and Bun",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "langgraph-cli": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun",
+    "start": "bun run dist/index.js"
+  },
+  "keywords": [
+    "cli",
+    "langgraph",
+    "typescript",
+    "bun"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@langchain/langgraph": "^0.2.0",
+    "@langchain/core": "^0.3.0",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

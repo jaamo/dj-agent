@@ -1,0 +1,16 @@
+.app {
+  width: 100%;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.app h1 {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+strudel-editor {
+  display: block;
+  width: 100%;
+  min-height: 400px;
+}
