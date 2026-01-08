@@ -1,86 +1,43 @@
 # Strudel Web Editor Player
 
-A simple React web application that renders the Strudel web editor.
-
-## Features
-
-- React + TypeScript frontend
-- Strudel REPL integration
-- Vite for fast development and building
-
-## Installation
-
-```bash
-bun install
-```
-
-## Development
-
-Start the development server:
-
-```bash
-bun run dev
-```
-
-The app will be available at `http://localhost:5173` (or the port Vite assigns).
-
-## Build
-
-Build for production:
-
-```bash
-bun run build
-```
+A simple static HTML demo that renders the Strudel web editor with proper AudioWorklet initialization.
 
 ## Usage
 
-The app renders a Strudel editor component with a default code example:
+Simply open `demo.html` in your browser. For best results, serve it through a local HTTP server to avoid CORS issues:
 
-```tsx
-<strudel-editor code='s("bd sd")'></strudel-editor>
+```bash
+# Using Python
+python3 -m http.server 8000
+
+# Using Node.js
+npx serve .
+
+# Using Bun
+bunx serve .
 ```
 
-You can interact with the editor programmatically:
+Then visit `http://localhost:8000/demo.html` in your browser.
 
-```typescript
-const editor = document.querySelector('strudel-editor');
-if (editor) {
-  (editor as any).evaluate();
-}
-```
+## Features
 
-## Project Structure
+- Static HTML - no build step required
+- Strudel REPL loaded from CDN
+- AudioWorklet initialization handled automatically
+- Dark theme styling
 
-```
-player/
-├── src/
-│   ├── App.tsx              # Main React component
-│   ├── App.css              # Component styles
-│   ├── main.tsx             # React entry point
-│   ├── index.css            # Global styles
-│   └── strudel-editor.d.ts  # TypeScript declarations
-├── public/                  # Static assets
-├── index.html              # HTML template
-└── package.json            # Dependencies
-```
+## How It Works
 
-## Technologies
+The demo:
+1. Loads `@strudel/repl` from unpkg CDN
+2. Imports `superdough` to access audio initialization functions
+3. Automatically initializes audio context and loads AudioWorklets on first user interaction
+4. Renders a Strudel editor with example code
 
-- **React 19** - UI framework
-- **TypeScript** - Type safety
-- **Vite** - Build tool and dev server
-- **@strudel/repl** - Strudel web editor
-- **@strudel/webaudio** - Strudel Web Audio support (includes AudioWorklets)
+## AudioWorklet Initialization
 
-## AudioWorklet Configuration
+The demo includes code to properly initialize AudioWorklets, which is required for effects like `distort()`, `lpf()`, etc. The initialization happens automatically when you first interact with the page (click anywhere).
 
-The Vite configuration includes CORS headers required for AudioWorklets to work properly:
-- `Cross-Origin-Embedder-Policy: require-corp`
-- `Cross-Origin-Opener-Policy: same-origin`
+## License
 
-If you encounter AudioWorklet errors (e.g., "Unknown AudioWorklet name 'supersaw-oscillator'"), ensure:
-1. You're running the dev server (not just opening the HTML file)
-2. The browser supports AudioWorklets (Chrome, Edge, or Firefox with flags)
-3. The editor has time to initialize and load the worklet processors
-
-The `strudel-editor` custom element should automatically load the necessary AudioWorklet processors when needed.
+MIT
