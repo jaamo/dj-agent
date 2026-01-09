@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DJ AGENT</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #1a1a1a;
+        color: #fff;
+      }
+      strudel-editor {
+        display: block;
+        width: 100%;
+      }
+      .status {
+        margin-bottom: 10px;
+        padding: 10px;
+        background: #2a2a2a;
+        border-radius: 4px;
+      }
+      .status.connected {
+        color: #4ade80;
+      }
+      .status.disconnected {
+        color: #f87171;
+      }
+      button {
+        padding: 8px 16px;
+        margin: 5px;
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #2563eb;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="status disconnected" id="status">Disconnected</div>
+    <button id="runBtn">Run DJ Agent</button>
+    <strudel-editor id="editor">
+      <!-- Initial code will be replaced by WebSocket -->
+    </strudel-editor>
+
+    <script src="https://unpkg.com/@strudel/repl@latest"></script>
+    <script type="module">
+      const WS_URL = "ws://localhost:3001/ws";
+      const editor = document.getElementById("editor");
+      const statusEl = document.getElementById("status");
+      const runBtn = document.getElementById("runBtn");
+
+      let ws = null;
+      let reconnectTimeout = null;
+
+      function updateStatus(connected) {
+        if (connected) {
+          statusEl.textContent = "Connected";
+          statusEl.className = "status connected";
+        } else {
+          statusEl.textContent = "Disconnected";
+          statusEl.className = "status disconnected";
+        }
+      }
+
+      function connect() {
+        try {
+          ws = new WebSocket(WS_URL);
+
+          ws.onopen = () => {
+            console.log("WebSocket connected");
+            updateStatus(true);
+            if (reconnectTimeout) {
+              clearTimeout(reconnectTimeout);
+              reconnectTimeout = null;
+            }
+          };
+
+          ws.onmessage = (event) => {
+            try {
+              const data = JSON.parse(event.data);
+              console.log("Received:", data);
+
+              if (data.type === "code" && data.code) {
+                // Update the strudel-editor with new code
+                if (editor) {
+                  editor.setAttribute("code", data.code);
+                  // Also try to update the inner HTML comment
+                  const comment = `<!--\n${data.code}\n-->`;
+                  editor.innerHTML = comment;
+
+                  // Trigger evaluation if the editor supports it
+                  if (typeof editor.evaluate === "function") {
+                    editor.evaluate();
+                  }
+                }
+              }
+            } catch (error) {
+              console.error("Error processing message:", error);
+            }
+          };
+
+          ws.onerror = (error) => {
+            console.error("WebSocket error:", error);
+            updateStatus(false);
+          };
+
+          ws.onclose = () => {
+            console.log("WebSocket disconnected");
+            updateStatus(false);
+            // Attempt to reconnect after 3 seconds
+            if (!reconnectTimeout) {
+              reconnectTimeout = setTimeout(() => {
+                console.log("Attempting to reconnect...");
+                connect();
+              }, 3000);
+            }
+          };
+        } catch (error) {
+          console.error("Failed to connect:", error);
+          updateStatus(false);
+        }
+      }
+
+      // Connect on page load
+      connect();
+
+      // Run button handler
+      runBtn.addEventListener("click", () => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(
+            JSON.stringify({
+              type: "run",
+              iterations: 1,
+              request: "",
+            })
+          );
+        } else {
+          alert("Not connected to server. Please wait for connection.");
+        }
+      });
+
+      // Also allow triggering via HTTP POST
+      async function runViaHTTP() {
+        try {
+          const response = await fetch("http://localhost:3001/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              iterations: 1,
+              request: "",
+            }),
+          });
+          const result = await response.json();
+          console.log("Agent run started:", result);
+        } catch (error) {
+          console.error("Error starting agent:", error);
+        }
+      }
+
+      // Expose for testing
+      window.runAgent = runViaHTTP;
+    </script>
+  </body>
+</html>

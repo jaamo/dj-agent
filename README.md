@@ -10,8 +10,8 @@ A CLI tool built with LangGraph, TypeScript, and Bun featuring a DJ agent system
   - **Basist**: Generates bass lines
   - **Arpeggiator**: Generates arpeggiated melodic patterns
   - **FX**: Generates effects chains
-- **Intensity-based generation**: All agents respond to intensity levels (0-1)
 - **OpenAI integration**: Uses OpenAI models for intelligent code generation
+- **WebSocket server**: Real-time communication between agents and player
 
 ## Prerequisites
 
@@ -35,16 +35,32 @@ export OPENAI_API_KEY="your-api-key-here"
 
 ## Usage
 
-### DJ Agent System
+### WebSocket Server (Recommended)
 
-Run the DJ agent system to generate Strudel code:
+Start the WebSocket server to enable real-time communication with the player:
 
 ```bash
-# Basic usage with default intensity
-bun run src/index.ts dj
+bun run server
+```
 
-# With custom intensity (0-1)
-bun run src/index.ts dj --intensity 0.8
+This will:
+- Start a WebSocket server on `ws://localhost:3001/ws`
+- Provide an HTTP endpoint at `http://localhost:3001/run` for triggering agent runs
+- Broadcast generated Strudel code to all connected clients in real-time
+
+Then open `player/demo.html` in a browser (serve it via HTTP, not file://). The player will:
+- Connect to the WebSocket server automatically
+- Display connection status
+- Receive code updates and update the strudel-editor in real-time
+- Allow triggering agent runs via the "Run DJ Agent" button
+
+### DJ Agent System (CLI)
+
+Run the DJ agent system directly from CLI to generate Strudel code:
+
+```bash
+# Basic usage
+bun run src/index.ts dj
 
 # With user request
 bun run src/index.ts dj --request "Make it more energetic with heavy drums"
@@ -53,7 +69,7 @@ bun run src/index.ts dj --request "Make it more energetic with heavy drums"
 bun run src/index.ts dj --iterations 3
 
 # All options combined
-bun run src/index.ts dj -i 0.7 -r "Add more reverb and delay" -n 2
+bun run src/index.ts dj -r "Add more reverb and delay" -n 2
 ```
 
 ### Simple Example
@@ -68,11 +84,11 @@ bun run src/index.ts example --message "Your message here"
 
 1. **DJ Agent** analyzes the current state and decides what changes to make
 2. **Sub-Agents** (drummer, basist, arpeggiator, fx) generate Strudel code based on:
-   - Current intensity level
    - DJ's instructions
    - Existing code (if any)
 3. **Combine Node** merges all code parts into final Strudel code
 4. The process can iterate multiple times to refine the output
+5. **WebSocket Server** broadcasts code updates to connected players in real-time
 
 ## Project Structure
 
@@ -87,9 +103,12 @@ bun run src/index.ts example --message "Your message here"
 │   │   ├── arpeggiator.ts    # Arpeggiator sub-agent
 │   │   └── fx.ts             # FX sub-agent
 │   ├── dj-graph.ts            # LangGraph workflow definition
+│   ├── websocket-server.ts   # WebSocket server for real-time communication
 │   ├── types.ts               # Type definitions
 │   ├── index.ts               # CLI entry point
 │   └── graph-example.ts       # Simple example graph
+├── player/
+│   └── demo.html              # Strudel player with WebSocket client
 ├── package.json
 ├── tsconfig.json
 └── README.md
@@ -105,12 +124,13 @@ The DJ agent orchestrates all sub-agents, which run in parallel. Their outputs a
 
 ## Technologies
 
-- **Bun** - Runtime and package manager
+- **Bun** - Runtime and package manager (includes built-in WebSocket support)
 - **TypeScript** - Type safety
 - **LangGraph** - Graph-based workflow orchestration
 - **LangChain** - LLM integration
 - **OpenAI** - Language models
 - **Commander** - CLI argument parsing
+- **WebSocket** - Real-time bidirectional communication
 
 ## License
 

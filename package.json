@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target bun",
-    "start": "bun run dist/index.js"
+    "start": "bun run dist/index.js",
+    "server": "bun run src/websocket-server.ts"
   },
   "keywords": [
     "cli",
