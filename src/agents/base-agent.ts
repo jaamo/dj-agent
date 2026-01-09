@@ -41,6 +41,8 @@ export abstract class BaseAgent {
     const response = await this.model.invoke(messages);
     const content = response.content as string;
 
+    console.log(`[${this.role}] Output: ${content}`);
+
     // Parse the response to extract code and reasoning
     return this.parseResponse(content);
   }
@@ -82,18 +84,31 @@ export abstract class BaseAgent {
 
       for (const line of lines) {
         // Detect if this looks like Strudel code
-        if (
-          line.includes(".") &&
-          (line.includes("s(") ||
-            line.includes("n(") ||
-            line.includes("setcps"))
-        ) {
+        // Check for $: prefix, or common Strudel patterns
+        const isStrudelCode =
+          line.trim().startsWith("$:") ||
+          (line.includes(".") &&
+            (line.includes("s(") ||
+              line.includes("n(") ||
+              line.includes("setcps") ||
+              line.includes("scale(") ||
+              line.includes("gain(") ||
+              line.includes("room(") ||
+              line.includes("delay("))) ||
+          line.includes("//") ||
+          line.trim().startsWith("d1") ||
+          line.trim().startsWith("d2") ||
+          line.trim().startsWith("d3") ||
+          line.trim().startsWith("d4");
+
+        if (isStrudelCode) {
           inCodeSection = true;
           codeLines.push(line);
         } else if (inCodeSection && line.trim() === "") {
-          // Empty line might end code section
+          // Empty line might end code section, but keep it
           codeLines.push(line);
         } else if (inCodeSection) {
+          // Continue code section if we're already in one
           codeLines.push(line);
         }
       }

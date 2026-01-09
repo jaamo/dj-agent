@@ -58,7 +58,6 @@ program
           `  Arpeggiator: ${state.codeParts.arpeggiator || "(empty)"}`
         );
         console.log(`  FX: ${state.codeParts.fx || "(empty)"}`);
-        console.log(`\nFinal Combined Code:\n${state.finalCode}\n`);
       }
 
       console.log("✅ DJ Agent System completed!\n");

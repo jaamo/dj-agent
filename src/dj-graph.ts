@@ -11,7 +11,11 @@ import { FXAgent } from "./agents/fx.js";
  */
 async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
   const dj = new DJAgent();
+  console.log(`[DJ] Orchestrating...`);
   const decision = await dj.orchestrate(state);
+  console.log(`[DJ] Orchestration complete!`);
+  console.log(`[DJ] Decision: ${decision.instructions}`);
+  console.log(`[DJ] Agents to update: ${decision.agentsToUpdate.join(", ")}`);
 
   return {
     djInstructions: decision.instructions,
@@ -24,36 +28,62 @@ async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 async function drummerNode(
   state: DJGraphState
 ): Promise<Partial<DJGraphState>> {
-  const drummer = new DrummerAgent();
-  const response = await drummer.generateCode(
-    state.djInstructions || "",
-    state.codeParts.drummer
-  );
+  try {
+    const drummer = new DrummerAgent();
+    console.log(`[Drummer] Generating code...`);
+    const response = await drummer.generateCode(
+      state.djInstructions || "",
+      state.codeParts.drummer
+    );
+    console.log(`[Drummer] Code generated!`);
 
-  return {
-    codeParts: {
-      ...state.codeParts,
-      drummer: response.code,
-    },
-  };
+    return {
+      codeParts: {
+        ...state.codeParts,
+        drummer: response.code || state.codeParts.drummer,
+      },
+    };
+  } catch (error) {
+    console.error("[Drummer] Error:", error);
+    return {
+      codeParts: {
+        ...state.codeParts,
+        // Keep existing code on error
+      },
+    };
+  }
 }
 
 /**
  * Basist node - generates/updates bass lines
  */
 async function basistNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
-  const basist = new BasistAgent();
-  const response = await basist.generateCode(
-    state.djInstructions || "",
-    state.codeParts.basist
-  );
+  try {
+    const basist = new BasistAgent();
+    console.log(`[Basist] Generating code...`);
 
-  return {
-    codeParts: {
-      ...state.codeParts,
-      basist: response.code,
-    },
-  };
+    const response = await basist.generateCode(
+      state.djInstructions || "",
+      state.codeParts.basist
+    );
+
+    console.log(`[Basist] Code generated!`);
+
+    return {
+      codeParts: {
+        ...state.codeParts,
+        basist: response.code || state.codeParts.basist,
+      },
+    };
+  } catch (error) {
+    console.error("[Basist] Error:", error);
+    return {
+      codeParts: {
+        ...state.codeParts,
+        // Keep existing code on error
+      },
+    };
+  }
 }
 
 /**
@@ -62,36 +92,62 @@ async function basistNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 async function arpeggiatorNode(
   state: DJGraphState
 ): Promise<Partial<DJGraphState>> {
-  const arpeggiator = new ArpeggiatorAgent();
-  const response = await arpeggiator.generateCode(
-    state.djInstructions || "",
-    state.codeParts.arpeggiator
-  );
+  try {
+    const arpeggiator = new ArpeggiatorAgent();
+    const response = await arpeggiator.generateCode(
+      state.djInstructions || "",
+      state.codeParts.arpeggiator
+    );
 
-  return {
-    codeParts: {
-      ...state.codeParts,
-      arpeggiator: response.code,
-    },
-  };
+    console.log(
+      `[Arpeggiator] Generated code: ${response.code.substring(0, 100)}...`
+    );
+
+    return {
+      codeParts: {
+        ...state.codeParts,
+        arpeggiator: response.code || state.codeParts.arpeggiator,
+      },
+    };
+  } catch (error) {
+    console.error("[Arpeggiator] Error:", error);
+    return {
+      codeParts: {
+        ...state.codeParts,
+        // Keep existing code on error
+      },
+    };
+  }
 }
 
 /**
  * FX node - generates/updates effects chains
  */
 async function fxNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
-  const fx = new FXAgent();
-  const response = await fx.generateCode(
-    state.djInstructions || "",
-    state.codeParts.fx
-  );
+  try {
+    const fx = new FXAgent();
+    const response = await fx.generateCode(
+      state.djInstructions || "",
+      state.codeParts.fx
+    );
 
-  return {
-    codeParts: {
-      ...state.codeParts,
-      fx: response.code,
-    },
-  };
+    console.log(`[FX] Generated code: ${response.code.substring(0, 100)}...`);
+
+    return {
+      codeParts: {
+        ...state.codeParts,
+        fx: response.code || state.codeParts.fx,
+      },
+    };
+  } catch (error) {
+    console.error("[FX] Error:", error);
+    return {
+      codeParts: {
+        ...state.codeParts,
+        // Keep existing code on error
+      },
+    };
+  }
 }
 
 /**
@@ -100,29 +156,31 @@ async function fxNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 function combineNode(state: DJGraphState): Partial<DJGraphState> {
   const parts: string[] = [];
 
-  // Add each part if it exists
-  if (state.codeParts.drummer) {
-    parts.push(`d1 $ ${state.codeParts.drummer}`);
-  }
-  if (state.codeParts.basist) {
-    parts.push(`d2 $ ${state.codeParts.basist}`);
-  }
-  if (state.codeParts.arpeggiator) {
-    parts.push(`d3 $ ${state.codeParts.arpeggiator}`);
-  }
-  if (state.codeParts.fx) {
-    // FX is usually applied to other parts, but we can also add it as a separate track
-    // For now, we'll add it to the last part or as a separate track
-    if (parts.length > 0) {
-      // Apply FX to the last part
-      const lastPart = parts[parts.length - 1];
-      parts[parts.length - 1] = lastPart.replace(
-        "$",
-        `$ ${state.codeParts.fx}`
-      );
+  // Helper to format code - if it starts with $:, use it as-is, otherwise add dN $ prefix
+  const formatCode = (code: string, trackNum: number): string => {
+    const trimmed = code.trim();
+    if (trimmed.startsWith("$:")) {
+      return `d${trackNum} ${trimmed}`;
+    } else if (trimmed.startsWith(`d${trackNum}`)) {
+      return trimmed;
     } else {
-      parts.push(`d4 $ ${state.codeParts.fx}`);
+      return `d${trackNum} $ ${trimmed}`;
     }
+  };
+
+  // Add each part if it exists
+  if (state.codeParts.drummer && state.codeParts.drummer.trim()) {
+    parts.push(formatCode(state.codeParts.drummer, 1));
+  }
+  if (state.codeParts.basist && state.codeParts.basist.trim()) {
+    parts.push(formatCode(state.codeParts.basist, 2));
+  }
+  if (state.codeParts.arpeggiator && state.codeParts.arpeggiator.trim()) {
+    parts.push(formatCode(state.codeParts.arpeggiator, 3));
+  }
+  if (state.codeParts.fx && state.codeParts.fx.trim()) {
+    // FX as separate track
+    parts.push(formatCode(state.codeParts.fx, 4));
   }
 
   const finalCode = parts.join("\n") || "// No code generated yet";
@@ -174,8 +232,8 @@ export function createDJGraph() {
   workflow.addNode("dj", djNode);
   workflow.addNode("drummer", drummerNode);
   workflow.addNode("basist", basistNode);
-  workflow.addNode("arpeggiator", arpeggiatorNode);
-  workflow.addNode("fx", fxNode);
+  // workflow.addNode("arpeggiator", arpeggiatorNode);
+  // workflow.addNode("fx", fxNode);
   workflow.addNode("combine", combineNode);
 
   // Set entry point
@@ -185,14 +243,14 @@ export function createDJGraph() {
   // For simplicity, we'll call all agents in parallel
   workflow.addEdge("dj", "drummer");
   workflow.addEdge("dj", "basist");
-  workflow.addEdge("dj", "arpeggiator");
-  workflow.addEdge("dj", "fx");
+  // workflow.addEdge("dj", "arpeggiator");
+  // workflow.addEdge("dj", "fx");
 
   // All agents go to combine (combine will wait for all)
   workflow.addEdge("drummer", "combine");
   workflow.addEdge("basist", "combine");
-  workflow.addEdge("arpeggiator", "combine");
-  workflow.addEdge("fx", "combine");
+  // workflow.addEdge("arpeggiator", "combine");
+  // workflow.addEdge("fx", "combine");
 
   // Combine goes to end
   workflow.addEdge("combine", END);
