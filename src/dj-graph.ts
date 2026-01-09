@@ -130,31 +130,18 @@ async function fxNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 function combineNode(state: DJGraphState): Partial<DJGraphState> {
   const parts: string[] = [];
 
-  // Helper to format code - if it starts with $:, use it as-is, otherwise add dN $ prefix
-  const formatCode = (code: string, trackNum: number): string => {
-    const trimmed = code.trim();
-    if (trimmed.startsWith("$:")) {
-      return `d${trackNum} ${trimmed}`;
-    } else if (trimmed.startsWith(`d${trackNum}`)) {
-      return trimmed;
-    } else {
-      return `d${trackNum} $ ${trimmed}`;
-    }
-  };
-
-  // Add each part if it exists
+  // Add each part if it exists (expect code to be already properly formatted)
   if (state.drummerCode && state.drummerCode.trim()) {
-    parts.push(formatCode(state.drummerCode, 1));
+    parts.push(state.drummerCode.trim());
   }
   if (state.basistCode && state.basistCode.trim()) {
-    parts.push(formatCode(state.basistCode, 2));
+    parts.push(state.basistCode.trim());
   }
   if (state.arpeggiatorCode && state.arpeggiatorCode.trim()) {
-    parts.push(formatCode(state.arpeggiatorCode, 3));
+    parts.push(state.arpeggiatorCode.trim());
   }
   if (state.fxCode && state.fxCode.trim()) {
-    // FX as separate track
-    parts.push(formatCode(state.fxCode, 4));
+    parts.push(state.fxCode.trim());
   }
 
   const finalCode = parts.join("\n") || "// No code generated yet";
