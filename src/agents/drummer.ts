@@ -18,16 +18,13 @@ export class DrummerAgent extends BaseAgent {
 Return a modification based on this Strudel template:
 
 // Kick
-$: s("compurhythm1000_bd!4").duck("2").duckattack(.2).duckdepth(0.8).gain(1)
+$: s("bd!4").duck("2").duckattack(.2).duckdepth(0.8).gain(1)
 
 // Hi-hat
-$: s("[- compurhythm1000_hh]!4").gain(0.1)
+$: s("[- hh]!4").gain(0.1)
 
 // Clap
-$: s("[- compurhythm1000_cp]!2").gain(0.2)
-
-// Ride
-$: s("[- mc303_rd]!2").room(0).gain(0.6) 
+$: s("[- cp]!2").gain(0.2)
 
 // Hihat mimicing white noise
 $: s("white").seg(16).orbit(2).attack(0).sustain(0).decay(0.05).release(0).chorus(2).room(0.4).delay(0.1).delaytime(1/16).fm(time).fmh(time).pan(sine.slow(4).range(0.2, 0.8))
