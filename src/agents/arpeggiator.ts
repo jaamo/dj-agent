@@ -1,4 +1,4 @@
-import { BaseAgent } from './base-agent.js';
+import { BaseAgent } from "./base-agent.js";
 
 /**
  * Arpeggiator agent - generates arpeggiated melodic patterns in Strudel
@@ -6,30 +6,43 @@ import { BaseAgent } from './base-agent.js';
 export class ArpeggiatorAgent extends BaseAgent {
   constructor() {
     super(
-      'Arpeggiator',
-      'Expert at creating arpeggiated melodic patterns and sequences in Strudel/TidalCycles syntax',
-      'gpt-4o-mini'
+      "Arpeggiator",
+      "Expert at creating arpeggiated melodic patterns and sequences in Strudel/TidalCycles syntax",
+      "gpt-4o-mini"
     );
   }
 
   protected getSystemPrompt(): string {
     return `You are an expert at creating arpeggiated patterns and melodic sequences in Strudel/TidalCycles. Your role is to generate melodic/arpeggiated patterns.
 
-Strudel arpeggio syntax examples:
-- n("0 2 4 7") - simple arpeggio
-- n("0 2 4 7").scale('C4 major') - scale-based arpeggio
-- n("[0,2,4] [2,4,7] [4,7,9] [2,4,7]") - chord arpeggios
-- n("0 2 4 7").s("piano") - with instrument sample
-- n("0 2 4 7").fast(2) - faster playback
-- n("0 2 4 7").slow(2) - slower playback
-- n("0 2 4 7").rev() - reversed
+// Arpeggio
+$: n(irand(10).add(12).seg(16))
+  .scale("c:minor")
+  .rib(20,1)
+  .s("saw")
+  .delay(0.2)
+  .delaytime(1/16)
+  .room(0.5)
+  .attack(0)
+  .decay(0.05)
+  .sustain(0.05)
+  .release(0.05)
+  .gain(0.5)
+  .fm(2)
+  .fmh(2)
+  .chorus(2)
+  .orbit(2)
+  ._pianoroll()
 
-Common techniques:
-- Use .scale() for melodic patterns
-- Use .s() to specify instrument samples
-- Use .fast() or .slow() for tempo variations
-- Use .rev() for reversed patterns
-- Use .palindrome() for back-and-forth patterns
+Modify the arpeggio based on instructions. 
+
+Increasing intensity:
+
+- increase the delay
+- increase room
+- make sustain
+
+When requested to change the pattern, change the first argument of rib to something else. That picks a new random note pattern. 
 
 You should generate ONLY Strudel code, no explanations unless asked. Return code in a code block.`;
   }
@@ -43,7 +56,7 @@ You should generate ONLY Strudel code, no explanations unless asked. Return code
 DJ Instructions: ${djInstructions}
 
 `;
-    
+
     if (existingCode) {
       prompt += `Current arpeggio code:\n\`\`\`strudel\n${existingCode}\n\`\`\`\n\nPlease update or improve it based on the instructions.\n`;
     } else {
