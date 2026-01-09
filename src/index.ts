@@ -34,12 +34,10 @@ program
       const graph = createDJGraph();
 
       let state: DJGraphState = {
-        codeParts: {
-          drummer: "",
-          basist: "",
-          arpeggiator: "",
-          fx: "",
-        },
+        drummerCode: "",
+        basistCode: "",
+        arpeggiatorCode: "",
+        fxCode: "",
         finalCode: "",
         djInstructions: "",
         iteration: 0,
@@ -52,12 +50,10 @@ program
 
         console.log(`DJ Instructions: ${state.djInstructions}\n`);
         console.log("Generated Code Parts:");
-        console.log(`  Drummer: ${state.codeParts.drummer || "(empty)"}`);
-        console.log(`  Basist: ${state.codeParts.basist || "(empty)"}`);
-        console.log(
-          `  Arpeggiator: ${state.codeParts.arpeggiator || "(empty)"}`
-        );
-        console.log(`  FX: ${state.codeParts.fx || "(empty)"}`);
+        console.log(`  Drummer: ${state.drummerCode || "(empty)"}`);
+        console.log(`  Basist: ${state.basistCode || "(empty)"}`);
+        console.log(`  Arpeggiator: ${state.arpeggiatorCode || "(empty)"}`);
+        console.log(`  FX: ${state.fxCode || "(empty)"}`);
       }
 
       console.log("✅ DJ Agent System completed!\n");

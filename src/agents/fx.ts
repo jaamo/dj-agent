@@ -31,7 +31,7 @@ $: s("saw")
 
 Modify the gain, room size and detune.
 
-You should generate ONLY Strudel code for effects, no explanations unless asked. Return code in a code block.`;
+IMPORTANT: Return ONLY Strudel code. No explanations, no comments, no markdown code blocks. Just the raw Strudel code.`;
   }
 
   protected getUserPrompt(

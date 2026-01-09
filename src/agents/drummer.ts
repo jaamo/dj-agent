@@ -39,7 +39,7 @@ When intensity increases
 - increate duck depth
 - enable hihats and ride
   
-You should generate ONLY Strudel code, no explanations unless asked. Return code in a code block.`;
+IMPORTANT: Return ONLY Strudel code. No explanations, no comments, no markdown code blocks. Just the raw Strudel code.`;
   }
 
   protected getUserPrompt(

@@ -30,7 +30,7 @@ Modify the bassline based on instructions. When intensity is high you can increa
 
 When requested to change the pattern, change the first argument of rib to something else. That picks a new random note pattern. 
 
-You should generate ONLY Strudel code, no explanations unless asked. Return code in a code block.`;
+IMPORTANT: Return ONLY Strudel code. No explanations, no comments, no markdown code blocks. Just the raw Strudel code.`;
   }
 
   protected getUserPrompt(

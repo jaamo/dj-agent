@@ -67,10 +67,10 @@ Analyze the situation and decide what changes to make. Provide instructions for 
 Iteration: ${state.iteration}
 
 Current code parts:
-- Drummer: ${state.codeParts.drummer || "(empty)"}
-- Basist: ${state.codeParts.basist || "(empty)"}
-- Arpeggiator: ${state.codeParts.arpeggiator || "(empty)"}
-- FX: ${state.codeParts.fx || "(empty)"}
+- Drummer: ${state.drummerCode || "(empty)"}
+- Basist: ${state.basistCode || "(empty)"}
+- Arpeggiator: ${state.arpeggiatorCode || "(empty)"}
+- FX: ${state.fxCode || "(empty)"}
 
 DJ Instructions: ${state.djInstructions || "(none)"}
 Final Code: ${state.finalCode || "(not generated yet)"}
