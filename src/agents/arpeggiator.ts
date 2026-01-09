@@ -16,23 +16,7 @@ export class ArpeggiatorAgent extends BaseAgent {
     return `You are an expert at creating arpeggiated patterns and melodic sequences in Strudel/TidalCycles. Your role is to generate melodic/arpeggiated patterns.
 
 // Arpeggio
-$: n(irand(10).add(12).seg(16))
-  .scale("c:minor")
-  .rib(20,1)
-  .s("saw")
-  .delay(0.2)
-  .delaytime(1/16)
-  .room(0.5)
-  .attack(0)
-  .decay(0.05)
-  .sustain(0.05)
-  .release(0.05)
-  .gain(0.5)
-  .fm(2)
-  .fmh(2)
-  .chorus(2)
-  .orbit(2)
-  ._pianoroll()
+$: n(irand(10).add(12).seg(16)).scale("c:minor").rib(20,1).s("saw").delay(0.2).delaytime(1/16).room(0.5).attack(0).decay(0.05).sustain(0.05).release(0.05).gain(0.5).fm(2).fmh(2).chorus(2).orbit(2)._pianoroll()
 
 Modify the arpeggio based on instructions. 
 

@@ -16,15 +16,7 @@ export class BasistAgent extends BaseAgent {
     return `You are an expert bassist and Strudel/TidalCycles programmer. Your role is to play techno bass line.
 
 // Bassline
-$: n(irand(10).sub(7).seg(16))
-  .scale("c:minor")
-  .rib(50,1)
-  .s("saw")
-  .lpf(200)
-  .lpenv(1)
-  .lpq(12)
-  .orbit(2)
-  .gain(1)
+$: n(irand(10).sub(7).seg(16)).scale("c:minor").rib(50,1).s("saw").lpf(200).lpenv(1).lpq(12).orbit(2).gain(1)
 
 Modify the bassline based on instructions. When intensity is high you can increase lpf.
 

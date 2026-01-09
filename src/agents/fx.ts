@@ -17,17 +17,7 @@ export class FXAgent extends BaseAgent {
 
 Template:
 
-$: s("saw")
-  .detune(1)
-  .rel(5)
-  .beat(2, 32)
-  .slow(2)
-  .orbit(2)
-  .fm("2")
-  .fmh(2.04)
-  .room(1)
-  .roomsize(6)
-  .gain(0.5)
+$: s("saw").detune(1).rel(5).beat(2, 32).slow(2).orbit(2).fm("2").fmh(2.04).room(1).roomsize(6).gain(0.5)
 
 Modify the gain, room size and detune.
 

@@ -210,8 +210,8 @@ export function createDJGraph() {
   workflow.addNode("dj", djNode);
   workflow.addNode("drummer", drummerNode);
   workflow.addNode("basist", basistNode);
-  // workflow.addNode("arpeggiator", arpeggiatorNode);
-  // workflow.addNode("fx", fxNode);
+  workflow.addNode("arpeggiator", arpeggiatorNode);
+  workflow.addNode("fx", fxNode);
   workflow.addNode("combine", combineNode);
 
   // Set entry point
@@ -221,14 +221,14 @@ export function createDJGraph() {
   // For simplicity, we'll call all agents in parallel
   workflow.addEdge("dj", "drummer");
   workflow.addEdge("dj", "basist");
-  // workflow.addEdge("dj", "arpeggiator");
-  // workflow.addEdge("dj", "fx");
+  workflow.addEdge("dj", "arpeggiator");
+  workflow.addEdge("dj", "fx");
 
   // All agents go to combine (combine will wait for all)
   workflow.addEdge("drummer", "combine");
   workflow.addEdge("basist", "combine");
-  // workflow.addEdge("arpeggiator", "combine");
-  // workflow.addEdge("fx", "combine");
+  workflow.addEdge("arpeggiator", "combine");
+  workflow.addEdge("fx", "combine");
 
   // Combine goes to end
   workflow.addEdge("combine", END);
