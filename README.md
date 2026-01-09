@@ -1,10 +1,22 @@
 # LangGraph CLI Tool
 
-A simple CLI tool built with LangGraph, TypeScript, and Bun.
+A CLI tool built with LangGraph, TypeScript, and Bun featuring a DJ agent system that orchestrates sub-agents to generate Strudel/TidalCycles code.
+
+## Features
+
+- **DJ Agent System**: An orchestrator agent that coordinates multiple sub-agents
+- **Sub-Agents**:
+  - **Drummer**: Generates drum patterns
+  - **Basist**: Generates bass lines
+  - **Arpeggiator**: Generates arpeggiated melodic patterns
+  - **FX**: Generates effects chains
+- **Intensity-based generation**: All agents respond to intensity levels (0-1)
+- **OpenAI integration**: Uses OpenAI models for intelligent code generation
 
 ## Prerequisites
 
 - [Bun](https://bun.sh/) installed on your system
+- OpenAI API key set in `OPENAI_API_KEY` environment variable
 
 ## Installation
 
@@ -13,73 +25,91 @@ A simple CLI tool built with LangGraph, TypeScript, and Bun.
 bun install
 ```
 
+## Setup
+
+Set your OpenAI API key:
+
+```bash
+export OPENAI_API_KEY="your-api-key-here"
+```
+
 ## Usage
 
-### Development
+### DJ Agent System
 
-Run the CLI directly with Bun:
-
-```bash
-bun run src/index.ts run --message "Your message here"
-```
-
-Or use the dev script:
+Run the DJ agent system to generate Strudel code:
 
 ```bash
-bun run dev run --message "Your message here"
+# Basic usage with default intensity
+bun run src/index.ts dj
+
+# With custom intensity (0-1)
+bun run src/index.ts dj --intensity 0.8
+
+# With user request
+bun run src/index.ts dj --request "Make it more energetic with heavy drums"
+
+# Multiple iterations
+bun run src/index.ts dj --iterations 3
+
+# All options combined
+bun run src/index.ts dj -i 0.7 -r "Add more reverb and delay" -n 2
 ```
 
-### Build
+### Simple Example
 
-Build the project:
+Run the simple graph example:
 
 ```bash
-bun run build
+bun run src/index.ts example --message "Your message here"
 ```
 
-### Make it executable (optional)
+## How It Works
 
-To make the CLI globally available, you can:
-
-1. Make the entry point executable:
-   ```bash
-   chmod +x src/index.ts
-   ```
-
-2. Add to your PATH or create a symlink:
-   ```bash
-   ln -s $(pwd)/src/index.ts /usr/local/bin/langgraph-cli
-   ```
+1. **DJ Agent** analyzes the current state and decides what changes to make
+2. **Sub-Agents** (drummer, basist, arpeggiator, fx) generate Strudel code based on:
+   - Current intensity level
+   - DJ's instructions
+   - Existing code (if any)
+3. **Combine Node** merges all code parts into final Strudel code
+4. The process can iterate multiple times to refine the output
 
 ## Project Structure
 
 ```
 .
 ├── src/
-│   ├── index.ts          # CLI entry point
-│   └── graph-example.ts  # Example LangGraph implementation
+│   ├── agents/
+│   │   ├── base-agent.ts      # Base class for all agents
+│   │   ├── dj.ts              # DJ orchestrator agent
+│   │   ├── drummer.ts         # Drummer sub-agent
+│   │   ├── basist.ts          # Basist sub-agent
+│   │   ├── arpeggiator.ts    # Arpeggiator sub-agent
+│   │   └── fx.ts             # FX sub-agent
+│   ├── dj-graph.ts            # LangGraph workflow definition
+│   ├── types.ts               # Type definitions
+│   ├── index.ts               # CLI entry point
+│   └── graph-example.ts       # Simple example graph
 ├── package.json
 ├── tsconfig.json
 └── README.md
 ```
 
-## Commands
+## Graph Flow
 
-- `run` - Run a simple LangGraph example
-  - `-m, --message <message>` - Input message to process (default: "Hello, World!")
-
-## Example
-
-```bash
-bun run src/index.ts run --message "Hello from LangGraph!"
+```
+START → DJ Agent → [Drummer, Basist, Arpeggiator, FX] (parallel) → Combine → END
 ```
 
-## Development
+The DJ agent orchestrates all sub-agents, which run in parallel. Their outputs are then combined into the final Strudel code.
 
-This project uses:
+## Technologies
+
 - **Bun** - Runtime and package manager
 - **TypeScript** - Type safety
 - **LangGraph** - Graph-based workflow orchestration
+- **LangChain** - LLM integration
+- **OpenAI** - Language models
 - **Commander** - CLI argument parsing
 
 ## License

@@ -24,7 +24,7 @@
 
 setCps(140/60/4)
 
-//$: s("sbd!4")
+// Drummer
 $: s("compurhythm1000_bd!4")
   .duck("2")
   .duckattack(.2)
@@ -55,7 +55,7 @@ $: s("white")
   .fmh(time)
   .pan(sine.slow(4).range(0.2, 0.8))
 
-
+// Bassline
 $: n(irand(10).sub(7).seg(16))
   .scale("c:minor")
   .rib(50,1)
@@ -65,6 +65,7 @@ $: n(irand(10).sub(7).seg(16))
   .lpq(12)
   .orbit(2)
 
+// Arpeggio
 $: n(irand(10).add(12).seg(16))
   .scale("c:minor")
   .rib(20,1)
@@ -83,6 +84,7 @@ $: n(irand(10).add(12).seg(16))
   .orbit(2)
   ._pianoroll()
 
+ // FX
 $: s("saw")
   .detune(1)
   .rel(5)
