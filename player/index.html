@@ -26,6 +26,179 @@
     }
   }
 
+  // Function to build Strudel code from parameters object
+  function buildStrudelCode(params) {
+    let code = "setCps(90/60/4)\n\n// Drums\n";
+
+    // Kick
+    if (params.drummer?.kick) {
+      const k = params.drummer.kick;
+      code += `$: s("bd!4")\n`;
+      if (k.distort !== undefined) code += `  .distort("${k.distort}")\n`;
+      if (k.duck !== undefined) code += `  .duck("${k.duck}")\n`;
+      if (k.lpf !== undefined) code += `  .lpf(${k.lpf})\n`;
+      if (k.duckattack !== undefined)
+        code += `  .duckattack(${k.duckattack})\n`;
+      if (k.duckdepth !== undefined) code += `  .duckdepth(${k.duckdepth})\n`;
+      if (k.gain !== undefined) code += `  .gain(${k.gain})\n`;
+      code += "\n";
+    }
+
+    // Hihat
+    if (params.drummer?.hihat) {
+      const h = params.drummer.hihat;
+      code += `$: s("[- hh]!4")\n`;
+      if (h.gain !== undefined) code += `  .gain(${h.gain})\n`;
+      code += "\n";
+    }
+
+    // Snare
+    if (params.drummer?.snare) {
+      const s = params.drummer.snare;
+      code += `$: s("[- sd]!2")\n`;
+      if (s.gain !== undefined) code += `  .gain(${s.gain})\n`;
+      if (s.delay !== undefined) code += `  .delay(${s.delay})\n`;
+      if (s.lpf !== undefined) code += `  .lpf(${s.lpf})\n`;
+      code += "\n";
+    }
+
+    // Ride
+    if (params.drummer?.ride) {
+      const r = params.drummer.ride;
+      code += `$: s("<rd>")\n`;
+      if (r.slow !== undefined) code += `  .slow(${r.slow})\n`;
+      if (r.gain !== undefined) code += `  .gain(${r.gain})\n`;
+      if (r.room !== undefined) code += `  .room(${r.room})\n`;
+      code += "\n";
+    }
+
+    // White noise
+    if (params.drummer?.whiteNoise) {
+      const w = params.drummer.whiteNoise;
+      code += `$: s("white")\n`;
+      if (w.seg !== undefined) code += `  .seg(${w.seg})\n`;
+      if (w.orbit !== undefined) code += `  .orbit(${w.orbit})\n`;
+      if (w.attack !== undefined) code += `  .attack(${w.attack})\n`;
+      if (w.sustain !== undefined) code += `  .sustain(${w.sustain})\n`;
+      if (w.decay !== undefined) code += `  .decay(${w.decay})\n`;
+      if (w.release !== undefined) code += `  .release(${w.release})\n`;
+      if (w.chorus !== undefined) code += `  .chorus(${w.chorus})\n`;
+      if (w.room !== undefined) code += `  .room(${w.room})\n`;
+      if (w.delay !== undefined) code += `  .delay(${w.delay})\n`;
+      if (w.delaytime !== undefined) code += `  .delaytime(${w.delaytime})\n`;
+      if (w.fm !== undefined) code += `  .fm(${w.fm})\n`;
+      if (w.fmh !== undefined) code += `  .fmh(${w.fmh})\n`;
+      if (w.pan !== undefined) code += `  .pan(${w.pan})\n`;
+      if (w.gain !== undefined) code += `  .gain(${w.gain})\n`;
+      code += "\n";
+    }
+
+    // Bass
+    if (params.basist) {
+      const b = params.basist;
+      code += "// Bass\n";
+      code += `$: note("${b.notes || "c2 - - - eb2 - d2 -"}")\n`;
+      if (b.sound !== undefined) code += `  .s("${b.sound}")\n`;
+      if (b.rel !== undefined) code += `  .rel(${b.rel})\n`;
+      if (b.distort !== undefined) code += `  .distort("${b.distort}")\n`;
+      if (b.lpf !== undefined) code += `  .lpf(${b.lpf})\n`;
+      if (b.slow !== undefined) code += `  .slow(${b.slow})\n`;
+      if (b.orbit !== undefined) code += `  .orbit(${b.orbit})\n`;
+      if (b.room !== undefined) code += `  .room(${b.room})\n`;
+      if (b.roomsize !== undefined) code += `  .roomsize(${b.roomsize})\n`;
+      if (b.gain !== undefined) code += `  .gain(${b.gain})\n`;
+      code += "\n";
+    }
+
+    // Pad
+    if (params.pad) {
+      code += "// Pad\n";
+
+      // Pad1
+      if (params.pad.pad1) {
+        const p1 = params.pad.pad1;
+        code += `$: note("${
+          p1.notes || "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>"
+        }")\n`;
+        if (p1.sound !== undefined) code += `  .sound("${p1.sound}")\n`;
+        if (p1.lpf !== undefined) code += `  .lpf(${p1.lpf})\n`;
+        if (p1.hpf !== undefined) code += `  .hpf(${p1.hpf})\n`;
+        if (p1.room !== undefined) code += `  .room(${p1.room})\n`;
+        if (p1.chorus !== undefined) code += `  .chorus(${p1.chorus})\n`;
+        if (p1.fm !== undefined) code += `  .fm(${p1.fm})\n`;
+        if (p1.gain !== undefined) code += `  .gain(${p1.gain})\n`;
+        if (p1.orbit !== undefined) code += `  .orbit(${p1.orbit})\n`;
+        code += "\n";
+      }
+
+      // Pad2
+      if (params.pad.pad2) {
+        const p2 = params.pad.pad2;
+        code += `$: note("${p2.notes || "c5 eb5 g5 d5"}")\n`;
+        if (p2.slow !== undefined) code += `  .slow(${p2.slow})\n`;
+        if (p2.sound !== undefined) code += `  .sound("${p2.sound}")\n`;
+        if (p2.distort !== undefined) code += `  .distort("${p2.distort}")\n`;
+        if (p2.room !== undefined) code += `  .room(${p2.room})\n`;
+        if (p2.sz !== undefined) code += `  .sz(${p2.sz})\n`;
+        if (p2.fm !== undefined) code += `  .fm(${p2.fm})\n`;
+        if (p2.chorus !== undefined) code += `  .chorus(${p2.chorus})\n`;
+        if (p2.gain !== undefined) code += `  .gain(${p2.gain})\n`;
+        if (p2.attack !== undefined) code += `  .attack(${p2.attack})\n`;
+        if (p2.release !== undefined) code += `  .release(${p2.release})\n`;
+        if (p2.lpf !== undefined) code += `  .lpf(${p2.lpf})\n`;
+        if (p2.hpf !== undefined) code += `  .hpf(${p2.hpf})\n`;
+        if (p2.orbit !== undefined) code += `  .orbit(${p2.orbit})\n`;
+        code += "\n";
+      }
+    }
+
+    // Melody
+    if (params.melody) {
+      const m = params.melody;
+      code += "// Melody\n";
+      code += `$: note("${m.notes || "<c5 eb5 g5 d5>"}")\n`;
+      if (m.sound !== undefined) code += `  .s("${m.sound}")\n`;
+      if (m.delay !== undefined) code += `  .delay(${m.delay})\n`;
+      if (m.delaytime !== undefined) code += `  .delaytime(${m.delaytime})\n`;
+      if (m.distort !== undefined) code += `  .distort("${m.distort}")\n`;
+      if (m.room !== undefined) code += `  .room(${m.room})\n`;
+      if (m.attack !== undefined) code += `  .attack(${m.attack})\n`;
+      if (m.decay !== undefined) code += `  .decay(${m.decay})\n`;
+      if (m.sustain !== undefined) code += `  .sustain(${m.sustain})\n`;
+      if (m.release !== undefined) code += `  .release(${m.release})\n`;
+      if (m.gain !== undefined) code += `  .gain(${m.gain})\n`;
+      if (m.fm !== undefined) code += `  .fm(${m.fm})\n`;
+      if (m.fmh !== undefined) code += `  .fmh(${m.fmh})\n`;
+      if (m.chorus !== undefined) code += `  .chorus(${m.chorus})\n`;
+      if (m.orbit !== undefined) code += `  .orbit(${m.orbit})\n`;
+    }
+
+    return code;
+  }
+
+  // Function to merge received parameters with current parameters state
+  function mergeParameters(receivedParams) {
+    // Deep merge received parameters into current parameters
+    function deepMerge(target, source) {
+      for (const key in source) {
+        if (
+          source[key] &&
+          typeof source[key] === "object" &&
+          !Array.isArray(source[key])
+        ) {
+          if (!target[key]) target[key] = {};
+          deepMerge(target[key], source[key]);
+        } else {
+          target[key] = source[key];
+        }
+      }
+      return target;
+    }
+
+    const merged = JSON.parse(JSON.stringify(parameters)); // Deep clone
+    return deepMerge(merged, receivedParams);
+  }
+
   // Hardcoded Strudel code template
   const STRUDEL_TEMPLATE = `
 setCps(90/60/4)
@@ -127,70 +300,40 @@ $: note("<c5 eb5 g5 d5>")
   const parameters = {
     drummer: {
       kick: {
-        distort: "0:.3",
-        duck: "2",
-        lpf: 200,
-        duckattack: 0.2,
-        duckdepth: 0.6,
+        gain: 1,
       },
       hihat: {
         gain: 0.1,
       },
       snare: {
         gain: 0.2,
-        delay: 0.4,
-        lpf: 400,
       },
       ride: {
-        slow: 2,
         gain: 0.2,
-        room: 5,
       },
       whiteNoise: {
-        seg: 16,
-        orbit: 2,
-        attack: 0,
-        sustain: 0,
-        decay: 0.05,
-        release: 0,
-        chorus: 2,
-        room: 1,
-        delay: 0.1,
-        delaytime: "1/16",
-        fm: "time",
-        fmh: "time",
-        pan: "sine.slow(4).range(0.2, 0.8)",
         gain: 0.1,
       },
     },
     basist: {
-      pattern: "c2 - - - eb2 - d2 -",
-      sound: "sine",
-      rel: 5,
+      notes: "c2 - - - eb2 - d2 -",
       distort: "1:0.5",
-      lpf: 100,
-      slow: 4,
-      orbit: 2,
       room: 1,
       roomsize: 6,
       gain: 0.2,
     },
     pad: {
       pad1: {
-        pattern: "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>",
-        sound: "saw,triangle",
+        notes: "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>",
         lpf: 1000,
         hpf: 200,
         room: 2,
         chorus: 0.5,
         fm: "sine.range(2, 5)",
         gain: 0.1,
-        orbit: 2,
       },
       pad2: {
-        pattern: "c5 eb5 g5 d5",
-        slow: 4,
-        sound: "sin,triangle,supersaw",
+        notes: "c5 eb5 g5 d5",
         distort: "4:0.5",
         room: 4,
         sz: 0.9,
@@ -201,14 +344,11 @@ $: note("<c5 eb5 g5 d5>")
         release: 2,
         lpf: 1000,
         hpf: 400,
-        orbit: 2,
       },
     },
     melody: {
-      pattern: "<c5 eb5 g5 d5>",
-      sound: "supersaw",
+      notes: "<c5 eb5 g5 d5>",
       delay: 0.4,
-      delaytime: "1/8",
       distort: "4:0.3",
       room: 2,
       attack: 0,
@@ -219,7 +359,6 @@ $: note("<c5 eb5 g5 d5>")
       fm: 2,
       fmh: 2,
       chorus: 2,
-      orbit: 2,
     },
   };
 
@@ -263,9 +402,21 @@ $: note("<c5 eb5 g5 d5>")
           console.log("Received parameters update:", data);
 
           if (data.type === "parameters" && data.parameters) {
-            // TODO: Apply parameters to template and evaluate
+            // Merge received parameters with current state
+            const mergedParams = mergeParameters(data.parameters);
             console.log("Received parameters:", data.parameters);
-            // For now, just log - we'll implement parameter application next
+            console.log("Merged parameters:", mergedParams);
+
+            // Build Strudel code from merged parameters
+            const strudelCode = buildStrudelCode(mergedParams);
+            console.log("Generated Strudel code:", strudelCode);
+
+            // Update local parameters state
+            Object.assign(parameters, mergedParams);
+
+            // Evaluate and play the new code
+            evaluateStrudel(strudelCode);
+            console.log("✅ Code evaluated and playing");
           } else if (data.type === "code" && data.code) {
             // Fallback: if code is sent directly, evaluate it
             evaluateStrudel(data.code);
@@ -298,10 +449,11 @@ $: note("<c5 eb5 g5 d5>")
   // Connect on page load
   connect();
 
-  // Start button - play the hardcoded Strudel code
+  // Start button - play the current parameters as Strudel code
   startBtn.addEventListener("click", () => {
-    evaluateStrudel(STRUDEL_TEMPLATE);
-    console.log("✅ Started playing hardcoded music");
+    const strudelCode = buildStrudelCode(parameters);
+    evaluateStrudel(strudelCode);
+    console.log("✅ Started playing music with current parameters");
   });
 
   // Play button - trigger DJ agent run
