@@ -1,17 +1,231 @@
 <!DOCTYPE html>
 <script src="https://unpkg.com/@strudel/web"></script>
+<button id="start">Start Music</button>
 <button id="play">Run DJ Agent</button>
 <button id="stop">stop</button>
 <div id="status" style="margin: 10px; padding: 5px; border: 1px solid #ccc">
   Disconnected
 </div>
 <script>
+  // Initialize Strudel
   initStrudel({
     prebake: () => samples("github:tidalcycles/dirt-samples"),
   });
 
+  // Helper function to safely evaluate Strudel code
+  function evaluateStrudel(code) {
+    if (typeof evaluate === "function") {
+      evaluate(code);
+      return true;
+    } else if (typeof window.evaluate === "function") {
+      window.evaluate(code);
+      return true;
+    } else {
+      console.error("evaluate function not available");
+      return false;
+    }
+  }
+
+  // Hardcoded Strudel code template
+  const STRUDEL_TEMPLATE = `
+setCps(90/60/4)
+
+// Drums
+$: s("bd!4")
+  .distort("0:.3")
+  .duck("2")
+  .lpf(200)
+  .duckattack(.2)
+  .duckdepth(0.6)
+
+$: s("[- hh]!4")
+  .gain(0.1)
+
+$: s("[- sd]!2")
+  .gain(0.2)
+  .delay(0.4)
+  .lpf(400)
+
+$: s("<rd>")
+  .slow(2)
+  .gain(0.2)
+  .room(5)
+
+$: s("white")
+  .seg(16)
+  .orbit(2)
+  .attack(0)
+  .sustain(0)
+  .decay(0.05)
+  .release(0)
+  .chorus(2)
+  .room(1)
+  .delay(0.1)
+  .delaytime(1/16)
+  .fm(time)
+  .fmh(time)
+  .pan(sine.slow(4).range(0.2, 0.8))
+  .gain(0.1)
+
+// Bass
+$: note("c2 - - - eb2 - d2 -")
+  .s("sine")
+  .rel(5)
+  .distort("1:0.5")
+  .lpf(100)
+  .slow(4)
+  .orbit(2)
+  .room(1)
+  .roomsize(6)
+  .gain(0.2)
+
+// Pad
+$: note("<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>")
+  .sound("saw,triangle")
+  .lpf(1000)
+  .hpf(200)
+  .room(2)
+  .chorus(0.5)
+  .fm(sine.range(2, 5))
+  .gain(0.1)
+  .orbit(2)
+
+$: note("c5 eb5 g5 d5")
+  .slow(4)
+  .sound("sin,triangle,supersaw")
+  .distort("4:0.5")
+  .room(4)
+  .sz(0.9)
+  .fm(2)
+  .chorus(1)
+  .gain(0.005)
+  .attack(0.5)
+  .release(2)
+  .lpf(1000)
+  .hpf(400)
+  .orbit(2)
+
+// Melody
+$: note("<c5 eb5 g5 d5>")
+  .s("supersaw")
+  .delay(0.4)
+  .delaytime(1/8)
+  .distort("4:0.3")
+  .room(2)
+  .attack(0)
+  .decay(0.05)
+  .sustain(0.05)
+  .release(0.05)
+  .gain(0.1)
+  .fm(2)
+  .fmh(2)
+  .chorus(2)
+  .orbit(2)
+  `;
+
+  // Parameters structure matching the Strudel code
+  const parameters = {
+    drummer: {
+      kick: {
+        distort: "0:.3",
+        duck: "2",
+        lpf: 200,
+        duckattack: 0.2,
+        duckdepth: 0.6,
+      },
+      hihat: {
+        gain: 0.1,
+      },
+      snare: {
+        gain: 0.2,
+        delay: 0.4,
+        lpf: 400,
+      },
+      ride: {
+        slow: 2,
+        gain: 0.2,
+        room: 5,
+      },
+      whiteNoise: {
+        seg: 16,
+        orbit: 2,
+        attack: 0,
+        sustain: 0,
+        decay: 0.05,
+        release: 0,
+        chorus: 2,
+        room: 1,
+        delay: 0.1,
+        delaytime: "1/16",
+        fm: "time",
+        fmh: "time",
+        pan: "sine.slow(4).range(0.2, 0.8)",
+        gain: 0.1,
+      },
+    },
+    basist: {
+      pattern: "c2 - - - eb2 - d2 -",
+      sound: "sine",
+      rel: 5,
+      distort: "1:0.5",
+      lpf: 100,
+      slow: 4,
+      orbit: 2,
+      room: 1,
+      roomsize: 6,
+      gain: 0.2,
+    },
+    pad: {
+      pad1: {
+        pattern: "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>",
+        sound: "saw,triangle",
+        lpf: 1000,
+        hpf: 200,
+        room: 2,
+        chorus: 0.5,
+        fm: "sine.range(2, 5)",
+        gain: 0.1,
+        orbit: 2,
+      },
+      pad2: {
+        pattern: "c5 eb5 g5 d5",
+        slow: 4,
+        sound: "sin,triangle,supersaw",
+        distort: "4:0.5",
+        room: 4,
+        sz: 0.9,
+        fm: 2,
+        chorus: 1,
+        gain: 0.005,
+        attack: 0.5,
+        release: 2,
+        lpf: 1000,
+        hpf: 400,
+        orbit: 2,
+      },
+    },
+    melody: {
+      pattern: "<c5 eb5 g5 d5>",
+      sound: "supersaw",
+      delay: 0.4,
+      delaytime: "1/8",
+      distort: "4:0.3",
+      room: 2,
+      attack: 0,
+      decay: 0.05,
+      sustain: 0.05,
+      release: 0.05,
+      gain: 0.1,
+      fm: 2,
+      fmh: 2,
+      chorus: 2,
+      orbit: 2,
+    },
+  };
+
   const WS_URL = "ws://localhost:3001/ws";
   const statusEl = document.getElementById("status");
+  const startBtn = document.getElementById("start");
   const playBtn = document.getElementById("play");
   const stopBtn = document.getElementById("stop");
 
@@ -46,12 +260,15 @@
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          console.log("Received code update:", data);
+          console.log("Received parameters update:", data);
 
-          if (data.type === "code" && data.code) {
-            // Evaluate the received Strudel code
-            evaluate(data.code);
-            console.log("✅ Code evaluated and playing");
+          if (data.type === "parameters" && data.parameters) {
+            // TODO: Apply parameters to template and evaluate
+            console.log("Received parameters:", data.parameters);
+            // For now, just log - we'll implement parameter application next
+          } else if (data.type === "code" && data.code) {
+            // Fallback: if code is sent directly, evaluate it
+            evaluateStrudel(data.code);
           }
         } catch (error) {
           console.error("Error processing message:", error);
@@ -80,6 +297,12 @@
 
   // Connect on page load
   connect();
+
+  // Start button - play the hardcoded Strudel code
+  startBtn.addEventListener("click", () => {
+    evaluateStrudel(STRUDEL_TEMPLATE);
+    console.log("✅ Started playing hardcoded music");
+  });
 
   // Play button - trigger DJ agent run
   playBtn.addEventListener("click", () => {
