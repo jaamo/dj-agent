@@ -7,10 +7,10 @@
   Disconnected
 </div>
 <script>
-  // Initialize Strudel
-  initStrudel({
-    prebake: () => samples("github:tidalcycles/dirt-samples"),
-  });
+  // Initialize Strudel instance
+  let strudelInstance = null;
+  let pendingCodeUpdate = null;
+  let currentCycle = 0;
 
   // Helper function to safely evaluate Strudel code
   function evaluateStrudel(code) {
@@ -414,12 +414,30 @@ $: note("<c5 eb5 g5 d5>")
             // Update local parameters state
             Object.assign(parameters, mergedParams);
 
-            // Evaluate and play the new code
-            evaluateStrudel(strudelCode);
-            console.log("✅ Code evaluated and playing");
+            // Queue code update to apply at next bar boundary
+            if (strudelInstance && currentCycle % 1 !== 0) {
+              // Not at bar boundary, queue it
+              pendingCodeUpdate = strudelCode;
+              const nextBar = Math.ceil(currentCycle);
+              console.log(
+                `⏱️ Code queued for bar ${nextBar} (current cycle: ${currentCycle.toFixed(
+                  2
+                )})`
+              );
+            } else {
+              // At bar boundary or not started yet, apply immediately
+              evaluateStrudel(strudelCode);
+              console.log("✅ Code evaluated and playing");
+            }
           } else if (data.type === "code" && data.code) {
-            // Fallback: if code is sent directly, evaluate it
-            evaluateStrudel(data.code);
+            // Fallback: if code is sent directly, queue or apply it
+            if (strudelInstance && currentCycle % 1 !== 0) {
+              pendingCodeUpdate = data.code;
+              const nextBar = Math.ceil(currentCycle);
+              console.log(`⏱️ Code queued for bar ${nextBar}`);
+            } else {
+              evaluateStrudel(data.code);
+            }
           }
         } catch (error) {
           console.error("Error processing message:", error);
@@ -449,12 +467,108 @@ $: note("<c5 eb5 g5 d5>")
   // Connect on page load
   connect();
 
-  // Start button - play the current parameters as Strudel code
-  startBtn.addEventListener("click", () => {
+  // Start button - initialize Strudel and play the current parameters
+  startBtn.addEventListener("click", async () => {
+    // Initialize Strudel and get the instance
+    strudelInstance = await initStrudel({
+      prebake: () => samples("github:tidalcycles/dirt-samples"),
+    });
+
+    console.log("Strudel instance:", strudelInstance);
+
+    // Try to access scheduler - check what's available
+    const scheduler =
+      strudelInstance?.scheduler || strudelInstance?.repl?.scheduler;
+    console.log("Scheduler:", scheduler);
+    console.log(
+      "Scheduler methods:",
+      scheduler ? Object.keys(scheduler) : "No scheduler found"
+    );
+
+    // Try different ways to listen for cycle events
+    if (scheduler) {
+      // Method 1: Try onTrigger if it exists
+      if (typeof scheduler.onTrigger === "function") {
+        scheduler.onTrigger((hap) => {
+          const cycle = hap.whole.begin;
+          handleCycleUpdate(cycle);
+        });
+      }
+      // Method 2: Try onSchedule if it exists
+      else if (typeof scheduler.onSchedule === "function") {
+        scheduler.onSchedule((hap) => {
+          const cycle = hap.whole.begin;
+          handleCycleUpdate(cycle);
+        });
+      }
+      // Method 3: Try addEventListener
+      else if (typeof scheduler.addEventListener === "function") {
+        scheduler.addEventListener("trigger", (hap) => {
+          const cycle = hap.whole.begin;
+          handleCycleUpdate(cycle);
+        });
+      }
+      // Method 4: Try accessing cycle directly from time
+      else {
+        console.warn("Scheduler API not found, using time-based fallback");
+        // Fallback: use time-based approach
+        startTimeBasedBarTracking();
+      }
+    } else {
+      console.warn("No scheduler found, using time-based fallback");
+      startTimeBasedBarTracking();
+    }
+
+    // Start playing with current parameters
     const strudelCode = buildStrudelCode(parameters);
     evaluateStrudel(strudelCode);
     console.log("✅ Started playing music with current parameters");
   });
+
+  // Function to handle cycle updates
+  function handleCycleUpdate(cycle) {
+    currentCycle = cycle;
+
+    // Update status with cycle info
+    const cycleInfo = `Cycle: ${cycle.toFixed(2)}`;
+    if (statusEl.textContent.includes("Connected")) {
+      statusEl.textContent = `Connected - ${cycleInfo}`;
+    }
+
+    // Detect the start of a new bar (cycle % 1 === 0 means whole cycle/bar)
+    if (cycle % 1 === 0) {
+      console.log(`🎵 Bar ${cycle} started`);
+
+      // Apply pending code update at bar boundary
+      if (pendingCodeUpdate) {
+        console.log("Applying queued code update at bar boundary");
+        evaluateStrudel(pendingCodeUpdate);
+        pendingCodeUpdate = null;
+      }
+    }
+  }
+
+  // Fallback: time-based bar tracking
+  function startTimeBasedBarTracking() {
+    const BPM = 90;
+    const BEATS_PER_BAR = 4;
+    const BAR_DURATION_MS = (60 / BPM) * BEATS_PER_BAR * 1000; // ~2667ms
+    let barStartTime = Date.now();
+    let barNumber = 0;
+
+    setInterval(() => {
+      const elapsed = Date.now() - barStartTime;
+      const timeInBar = elapsed % BAR_DURATION_MS;
+
+      // If we've crossed a bar boundary
+      if (timeInBar < 100) {
+        // Small threshold to catch bar start
+        barNumber++;
+        const cycle = barNumber;
+        handleCycleUpdate(cycle);
+      }
+    }, 100); // Check every 100ms
+  }
 
   // Play button - trigger DJ agent run
   playBtn.addEventListener("click", () => {

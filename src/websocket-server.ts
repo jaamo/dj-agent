@@ -102,20 +102,22 @@ const server = Bun.serve({
 
     // Handle HTTP requests for triggering agent runs
     if (url.pathname === "/run" && req.method === "POST") {
-      return req.json().then(async (body: { iterations?: number; request?: string }) => {
-        const iterations = body.iterations || 1;
-        const request = body.request;
+      return req
+        .json()
+        .then(async (body: { iterations?: number; request?: string }) => {
+          const iterations = body.iterations || 1;
+          const request = body.request;
 
-        // Run agent in background
-        runDJAgent(iterations, request).catch((error) => {
-          console.error("Agent run error:", error);
-          broadcastParameters({ error: error.message });
-        });
+          // Run agent in background
+          runDJAgent(iterations, request).catch((error) => {
+            console.error("Agent run error:", error);
+            broadcastParameters({ error: error.message });
+          });
 
-        return new Response(JSON.stringify({ status: "started" }), {
-          headers: { "Content-Type": "application/json" },
+          return new Response(JSON.stringify({ status: "started" }), {
+            headers: { "Content-Type": "application/json" },
+          });
         });
-      });
     }
 
     return new Response("Not Found", { status: 404 });
@@ -153,10 +155,10 @@ console.log(`🚀 WebSocket server running on ws://localhost:${PORT}/ws`);
 console.log(`📡 HTTP endpoint: http://localhost:${PORT}/run`);
 console.log("\nWaiting for connections...\n");
 
-// Auto-run loop: execute DJ agent every 5 seconds
+// Auto-run loop: execute DJ agent every 10 seconds
 async function startAutoRunLoop() {
   console.log("🔄 Starting auto-run loop (every 5 seconds)...\n");
-  
+
   while (true) {
     try {
       await runDJAgent(1);
