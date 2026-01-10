@@ -414,27 +414,44 @@ $: note("<c5 eb5 g5 d5>")
             // Update local parameters state
             Object.assign(parameters, mergedParams);
 
-            // Queue code update to apply at next bar boundary
-            if (strudelInstance && currentCycle % 1 !== 0) {
-              // Not at bar boundary, queue it
-              pendingCodeUpdate = strudelCode;
-              const nextBar = Math.ceil(currentCycle);
-              console.log(
-                `⏱️ Code queued for bar ${nextBar} (current cycle: ${currentCycle.toFixed(
-                  2
-                )})`
-              );
+            // Queue code update to apply at next 4th beat boundary
+            if (strudelInstance && currentCycle > 0) {
+              // Check if we're at a 4th beat boundary (cycle % 1 === 0 means whole cycle/bar = 4 beats)
+              const isAtFourthBeat = currentCycle % 1 === 0;
+
+              if (!isAtFourthBeat) {
+                // Not at 4th beat boundary, queue it
+                pendingCodeUpdate = strudelCode;
+                const nextFourthBeat = Math.ceil(currentCycle);
+                console.log(
+                  `⏱️ Code queued for next 4th beat (current cycle: ${currentCycle.toFixed(
+                    2
+                  )}, next: ${nextFourthBeat})`
+                );
+              } else {
+                // At 4th beat boundary, apply immediately
+                evaluateStrudel(strudelCode);
+                console.log("✅ Code evaluated and playing at 4th beat");
+              }
             } else {
-              // At bar boundary or not started yet, apply immediately
+              // Not started yet or no cycle tracking, apply immediately
               evaluateStrudel(strudelCode);
               console.log("✅ Code evaluated and playing");
             }
           } else if (data.type === "code" && data.code) {
             // Fallback: if code is sent directly, queue or apply it
-            if (strudelInstance && currentCycle % 1 !== 0) {
-              pendingCodeUpdate = data.code;
-              const nextBar = Math.ceil(currentCycle);
-              console.log(`⏱️ Code queued for bar ${nextBar}`);
+            if (strudelInstance && currentCycle > 0) {
+              const isAtFourthBeat =
+                currentCycle % 1 === 0 || (currentCycle * 4) % 4 === 0;
+              if (!isAtFourthBeat) {
+                pendingCodeUpdate = data.code;
+                const nextFourthBeat = Math.ceil(currentCycle / 1) * 1;
+                console.log(
+                  `⏱️ Code queued for next 4th beat (${nextFourthBeat})`
+                );
+              } else {
+                evaluateStrudel(data.code);
+              }
             } else {
               evaluateStrudel(data.code);
             }
@@ -535,39 +552,65 @@ $: note("<c5 eb5 g5 d5>")
       statusEl.textContent = `Connected - ${cycleInfo}`;
     }
 
-    // Detect the start of a new bar (cycle % 1 === 0 means whole cycle/bar)
-    if (cycle % 1 === 0) {
-      console.log(`🎵 Bar ${cycle} started`);
+    // Apply changes only every 4th beat
+    // If cycle represents beats, check if it's a multiple of 4
+    // If cycle represents bars (where 1 cycle = 4 beats), check if cycle % 1 === 0
+    const isEveryFourthBeat = cycle % 1 === 0;
 
-      // Apply pending code update at bar boundary
+    if (isEveryFourthBeat) {
+      console.log(`🎵 Every 4th beat reached (cycle: ${cycle.toFixed(2)})`);
+
+      // Apply pending code update
       if (pendingCodeUpdate) {
-        console.log("Applying queued code update at bar boundary");
+        console.log("Applying queued code update at 4th beat boundary");
         evaluateStrudel(pendingCodeUpdate);
         pendingCodeUpdate = null;
       }
     }
   }
 
-  // Fallback: time-based bar tracking
+  // Fallback: time-based beat tracking (every 4th beat)
   function startTimeBasedBarTracking() {
     const BPM = 90;
-    const BEATS_PER_BAR = 4;
-    const BAR_DURATION_MS = (60 / BPM) * BEATS_PER_BAR * 1000; // ~2667ms
-    let barStartTime = Date.now();
-    let barNumber = 0;
+    const BEAT_DURATION_MS = (60 / BPM) * 1000; // Duration of one beat in ms (~666.67ms)
+    const BEATS_PER_CHANGE = 4; // Change every 4th beat
+    const CHANGE_INTERVAL_MS = BEAT_DURATION_MS * BEATS_PER_CHANGE; // ~2667ms
+
+    let startTime = Date.now();
+    let beatNumber = 0;
+    let lastChangeBeat = -1;
 
     setInterval(() => {
-      const elapsed = Date.now() - barStartTime;
-      const timeInBar = elapsed % BAR_DURATION_MS;
+      const elapsed = Date.now() - startTime;
+      const currentBeat = Math.floor(elapsed / BEAT_DURATION_MS);
 
-      // If we've crossed a bar boundary
-      if (timeInBar < 100) {
-        // Small threshold to catch bar start
-        barNumber++;
-        const cycle = barNumber;
-        handleCycleUpdate(cycle);
+      // Check if we've reached a new beat that's a multiple of 4
+      if (currentBeat !== beatNumber) {
+        beatNumber = currentBeat;
+
+        // Check if this is every 4th beat (beat 0, 4, 8, 12, etc.)
+        if (
+          beatNumber % BEATS_PER_CHANGE === 0 &&
+          beatNumber !== lastChangeBeat
+        ) {
+          lastChangeBeat = beatNumber;
+          const cycle = beatNumber / BEATS_PER_CHANGE; // Convert to "bars" (every 4 beats = 1 bar)
+          console.log(
+            `🎵 Every 4th beat reached (beat ${beatNumber}, bar ${cycle})`
+          );
+
+          // Apply pending code update
+          if (pendingCodeUpdate) {
+            console.log("Applying queued code update at 4th beat boundary");
+            evaluateStrudel(pendingCodeUpdate);
+            pendingCodeUpdate = null;
+          }
+
+          // Also call handleCycleUpdate to update status
+          handleCycleUpdate(cycle);
+        }
       }
-    }, 100); // Check every 100ms
+    }, 50); // Check every 50ms for precision
   }
 
   // Play button - trigger DJ agent run
