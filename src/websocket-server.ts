@@ -9,9 +9,9 @@ const PORT = 3001;
 // Store connected clients
 const clients = new Set<ServerWebSocket<unknown>>();
 
-// Broadcast code to all connected clients
-function broadcastCode(code: string) {
-  const message = JSON.stringify({ type: "code", code });
+// Broadcast parameters to all connected clients
+function broadcastParameters(parameters: any) {
+  const message = JSON.stringify({ type: "parameters", parameters });
   clients.forEach((client) => {
     if (client.readyState === 1) {
       // 1 = OPEN
@@ -32,11 +32,16 @@ async function runDJAgent(iterations: number = 1, userRequest?: string) {
     const graph = createDJGraph();
 
     let state: DJGraphState = {
-      drummerCode: "",
-      basistCode: "",
-      arpeggiatorCode: "",
-      fxCode: "",
-      finalCode: "",
+      drummerParams: {},
+      basistParams: {},
+      padsParams: {},
+      melodyParams: {},
+      finalParameters: {
+        drummer: {},
+        basist: {},
+        pad: {},
+        melody: {},
+      },
       djInstructions: "",
       iteration: 0,
       userRequest: userRequest || undefined,
@@ -46,25 +51,25 @@ async function runDJAgent(iterations: number = 1, userRequest?: string) {
       console.log(`\n--- Iteration ${i + 1} ---\n`);
       state = await graph.invoke(state);
 
-      // Broadcast the final code after each iteration
-      if (state.finalCode) {
-        console.log(`Broadcasting code update (iteration ${i + 1})`);
-        broadcastCode(state.finalCode);
+      // Broadcast the final parameters after each iteration
+      if (state.finalParameters) {
+        console.log(`Broadcasting parameters update (iteration ${i + 1})`);
+        broadcastParameters(state.finalParameters);
       }
 
       console.log(`DJ Instructions: ${state.djInstructions}\n`);
-      console.log("Generated Code Parts:");
-      console.log(`  Drummer: ${state.drummerCode || "(empty)"}`);
-      console.log(`  Basist: ${state.basistCode || "(empty)"}`);
-      console.log(`  Arpeggiator: ${state.arpeggiatorCode || "(empty)"}`);
-      console.log(`  FX: ${state.fxCode || "(empty)"}`);
+      console.log("Generated Parameters:");
+      console.log(`  Drummer:`, JSON.stringify(state.drummerParams, null, 2));
+      console.log(`  Basist:`, JSON.stringify(state.basistParams, null, 2));
+      console.log(`  Pads:`, JSON.stringify(state.padsParams, null, 2));
+      console.log(`  Melody:`, JSON.stringify(state.melodyParams, null, 2));
     }
 
     console.log("✅ DJ Agent System completed!\n");
-    console.log("Final Strudel Code:\n");
-    console.log(state.finalCode);
+    console.log("Final Parameters:\n");
+    console.log(JSON.stringify(state.finalParameters, null, 2));
 
-    return state.finalCode;
+    return state.finalParameters;
   } catch (error) {
     console.error("Error:", error);
     if (error instanceof Error) {
@@ -104,7 +109,7 @@ const server = Bun.serve({
         // Run agent in background
         runDJAgent(iterations, request).catch((error) => {
           console.error("Agent run error:", error);
-          broadcastCode(`// Error: ${error.message}`);
+          broadcastParameters({ error: error.message });
         });
 
         return new Response(JSON.stringify({ status: "started" }), {
@@ -130,7 +135,7 @@ const server = Bun.serve({
           // Client requested to run the agent
           runDJAgent(data.iterations || 1, data.request).catch((error) => {
             console.error("Agent run error:", error);
-            broadcastCode(`// Error: ${error.message}`);
+            broadcastParameters({ error: error.message });
           });
         }
       } catch (error) {
@@ -147,3 +152,23 @@ const server = Bun.serve({
 console.log(`🚀 WebSocket server running on ws://localhost:${PORT}/ws`);
 console.log(`📡 HTTP endpoint: http://localhost:${PORT}/run`);
 console.log("\nWaiting for connections...\n");
+
+// Auto-run loop: execute DJ agent every 5 seconds
+async function startAutoRunLoop() {
+  console.log("🔄 Starting auto-run loop (every 5 seconds)...\n");
+  
+  while (true) {
+    try {
+      await runDJAgent(1);
+      console.log("\n⏳ Waiting 5 seconds before next run...\n");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    } catch (error) {
+      console.error("Error in auto-run loop:", error);
+      // Wait 5 seconds even on error before retrying
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+  }
+}
+
+// Start the auto-run loop
+startAutoRunLoop();

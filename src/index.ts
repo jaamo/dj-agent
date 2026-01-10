@@ -34,11 +34,16 @@ program
       const graph = createDJGraph();
 
       let state: DJGraphState = {
-        drummerCode: "",
-        basistCode: "",
-        arpeggiatorCode: "",
-        fxCode: "",
-        finalCode: "",
+        drummerParams: {},
+        basistParams: {},
+        padsParams: {},
+        melodyParams: {},
+        finalParameters: {
+          drummer: {},
+          basist: {},
+          pad: {},
+          melody: {},
+        },
         djInstructions: "",
         iteration: 0,
         userRequest: options.request || undefined,
@@ -49,16 +54,16 @@ program
         state = await graph.invoke(state);
 
         console.log(`DJ Instructions: ${state.djInstructions}\n`);
-        console.log("Generated Code Parts:");
-        console.log(`  Drummer: ${state.drummerCode || "(empty)"}`);
-        console.log(`  Basist: ${state.basistCode || "(empty)"}`);
-        console.log(`  Arpeggiator: ${state.arpeggiatorCode || "(empty)"}`);
-        console.log(`  FX: ${state.fxCode || "(empty)"}`);
+        console.log("Generated Parameters:");
+        console.log(`  Drummer:`, JSON.stringify(state.drummerParams, null, 2));
+        console.log(`  Basist:`, JSON.stringify(state.basistParams, null, 2));
+        console.log(`  Pads:`, JSON.stringify(state.padsParams, null, 2));
+        console.log(`  Melody:`, JSON.stringify(state.melodyParams, null, 2));
       }
 
       console.log("✅ DJ Agent System completed!\n");
-      console.log("Final Strudel Code:\n");
-      console.log(state.finalCode);
+      console.log("Final Parameters:\n");
+      console.log(JSON.stringify(state.finalParameters, null, 2));
     } catch (error) {
       console.error("Error:", error);
       if (error instanceof Error) {

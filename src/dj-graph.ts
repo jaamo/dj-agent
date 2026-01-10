@@ -1,10 +1,10 @@
 import { StateGraph, END, START } from "@langchain/langgraph";
-import { DJGraphState } from "./types.js";
+import { DJGraphState, Parameters } from "./types.js";
 import { DJAgent } from "./agents/dj.js";
 import { DrummerAgent } from "./agents/drummer.js";
 import { BasistAgent } from "./agents/basist.js";
-import { ArpeggiatorAgent } from "./agents/arpeggiator.js";
-import { FXAgent } from "./agents/fx.js";
+import { PadsAgent } from "./agents/pads.js";
+import { MelodyAgent } from "./agents/melody.js";
 
 /**
  * DJ node - orchestrates and decides what changes to make
@@ -23,131 +23,126 @@ async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 }
 
 /**
- * Drummer node - generates/updates drum patterns
+ * Drummer node - generates/updates drum parameters
  */
 async function drummerNode(
   state: DJGraphState
 ): Promise<Partial<DJGraphState>> {
   try {
     const drummer = new DrummerAgent();
-    console.log(`[Drummer] Generating code...`);
-    const code = await drummer.generateCode(
+    console.log(`[Drummer] Generating parameters...`);
+    const params = await drummer.generateParameters(
       state.djInstructions || "",
-      state.drummerCode
+      state.drummerParams
     );
-    console.log(`[Drummer] Code generated!`);
+    console.log(`[Drummer] Parameters generated!`);
 
     return {
-      drummerCode: code || state.drummerCode,
+      drummerParams: { ...state.drummerParams, ...params },
     };
   } catch (error) {
     console.error("[Drummer] Error:", error);
     return {
-      // Keep existing code on error
+      // Keep existing parameters on error
     };
   }
 }
 
 /**
- * Basist node - generates/updates bass lines
+ * Basist node - generates/updates bass parameters
  */
 async function basistNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
   try {
     const basist = new BasistAgent();
-    console.log(`[Basist] Generating code...`);
+    console.log(`[Basist] Generating parameters...`);
 
-    const code = await basist.generateCode(
+    const params = await basist.generateParameters(
       state.djInstructions || "",
-      state.basistCode
+      state.basistParams
     );
 
-    console.log(`[Basist] Code generated!`);
+    console.log(`[Basist] Parameters generated!`);
 
     return {
-      basistCode: code || state.basistCode,
+      basistParams: { ...state.basistParams, ...params },
     };
   } catch (error) {
     console.error("[Basist] Error:", error);
     return {
-      // Keep existing code on error
+      // Keep existing parameters on error
     };
   }
 }
 
 /**
- * Arpeggiator node - generates/updates arpeggiated patterns
+ * Pads node - generates/updates pad parameters
  */
-async function arpeggiatorNode(
+async function padsNode(
   state: DJGraphState
 ): Promise<Partial<DJGraphState>> {
   try {
-    const arpeggiator = new ArpeggiatorAgent();
-    const code = await arpeggiator.generateCode(
+    const pads = new PadsAgent();
+    console.log(`[Pads] Generating parameters...`);
+
+    const params = await pads.generateParameters(
       state.djInstructions || "",
-      state.arpeggiatorCode
+      state.padsParams
     );
 
-    console.log(`[Arpeggiator] Generated code: ${code.substring(0, 100)}...`);
+    console.log(`[Pads] Parameters generated!`);
 
     return {
-      arpeggiatorCode: code || state.arpeggiatorCode,
+      padsParams: { ...state.padsParams, ...params },
     };
   } catch (error) {
-    console.error("[Arpeggiator] Error:", error);
+    console.error("[Pads] Error:", error);
     return {
-      // Keep existing code on error
+      // Keep existing parameters on error
     };
   }
 }
 
 /**
- * FX node - generates/updates effects chains
+ * Melody node - generates/updates melody parameters
  */
-async function fxNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
+async function melodyNode(
+  state: DJGraphState
+): Promise<Partial<DJGraphState>> {
   try {
-    const fx = new FXAgent();
-    const code = await fx.generateCode(
+    const melody = new MelodyAgent();
+    console.log(`[Melody] Generating parameters...`);
+
+    const params = await melody.generateParameters(
       state.djInstructions || "",
-      state.fxCode
+      state.melodyParams
     );
 
-    console.log(`[FX] Generated code: ${code.substring(0, 100)}...`);
+    console.log(`[Melody] Parameters generated!`);
 
     return {
-      fxCode: code || state.fxCode,
+      melodyParams: { ...state.melodyParams, ...params },
     };
   } catch (error) {
-    console.error("[FX] Error:", error);
+    console.error("[Melody] Error:", error);
     return {
-      // Keep existing code on error
+      // Keep existing parameters on error
     };
   }
 }
 
 /**
- * Combine node - combines all code parts into final Strudel code
+ * Combine node - combines all parameters into final parameters object
  */
 function combineNode(state: DJGraphState): Partial<DJGraphState> {
-  const parts: string[] = [];
-
-  // Add each part if it exists (expect code to be already properly formatted)
-  if (state.drummerCode && state.drummerCode.trim()) {
-    parts.push(state.drummerCode.trim());
-  }
-  if (state.basistCode && state.basistCode.trim()) {
-    parts.push(state.basistCode.trim());
-  }
-  if (state.arpeggiatorCode && state.arpeggiatorCode.trim()) {
-    parts.push(state.arpeggiatorCode.trim());
-  }
-  if (state.fxCode && state.fxCode.trim()) {
-    parts.push(state.fxCode.trim());
-  }
-
-  const finalCode = parts.join("\n") || "// No code generated yet";
+  const finalParameters: Parameters = {
+    drummer: state.drummerParams || {},
+    basist: state.basistParams || {},
+    pad: state.padsParams || {},
+    melody: state.melodyParams || {},
+  };
 
   return {
-    finalCode,
+    finalParameters,
     iteration: state.iteration + 1,
   };
 }
@@ -158,25 +153,30 @@ function combineNode(state: DJGraphState): Partial<DJGraphState> {
 export function createDJGraph() {
   const workflow = new StateGraph<DJGraphState>({
     channels: {
-      drummerCode: {
-        reducer: (x: string, y: string) => y ?? x,
-        default: () => "",
+      drummerParams: {
+        reducer: (x, y) => ({ ...x, ...y }),
+        default: () => ({}),
       },
-      basistCode: {
-        reducer: (x: string, y: string) => y ?? x,
-        default: () => "",
+      basistParams: {
+        reducer: (x, y) => ({ ...x, ...y }),
+        default: () => ({}),
       },
-      arpeggiatorCode: {
-        reducer: (x: string, y: string) => y ?? x,
-        default: () => "",
+      padsParams: {
+        reducer: (x, y) => ({ ...x, ...y }),
+        default: () => ({}),
       },
-      fxCode: {
-        reducer: (x: string, y: string) => y ?? x,
-        default: () => "",
+      melodyParams: {
+        reducer: (x, y) => ({ ...x, ...y }),
+        default: () => ({}),
       },
-      finalCode: {
-        reducer: (x: string, y: string) => y ?? x,
-        default: () => "",
+      finalParameters: {
+        reducer: (x, y) => y ?? x,
+        default: () => ({
+          drummer: {},
+          basist: {},
+          pad: {},
+          melody: {},
+        }),
       },
       djInstructions: {
         reducer: (x: string, y: string) => y ?? x,
@@ -197,8 +197,8 @@ export function createDJGraph() {
   workflow.addNode("dj", djNode);
   workflow.addNode("drummer", drummerNode);
   workflow.addNode("basist", basistNode);
-  workflow.addNode("arpeggiator", arpeggiatorNode);
-  workflow.addNode("fx", fxNode);
+  workflow.addNode("pads", padsNode);
+  workflow.addNode("melody", melodyNode);
   workflow.addNode("combine", combineNode);
 
   // Set entry point
@@ -208,14 +208,14 @@ export function createDJGraph() {
   // For simplicity, we'll call all agents in parallel
   workflow.addEdge("dj", "drummer");
   workflow.addEdge("dj", "basist");
-  workflow.addEdge("dj", "arpeggiator");
-  workflow.addEdge("dj", "fx");
+  workflow.addEdge("dj", "pads");
+  workflow.addEdge("dj", "melody");
 
   // All agents go to combine (combine will wait for all)
   workflow.addEdge("drummer", "combine");
   workflow.addEdge("basist", "combine");
-  workflow.addEdge("arpeggiator", "combine");
-  workflow.addEdge("fx", "combine");
+  workflow.addEdge("pads", "combine");
+  workflow.addEdge("melody", "combine");
 
   // Combine goes to end
   workflow.addEdge("combine", END);

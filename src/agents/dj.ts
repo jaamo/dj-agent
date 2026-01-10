@@ -20,22 +20,22 @@ export class DJAgent {
    */
   async orchestrate(state: DJGraphState): Promise<{
     instructions: string;
-    agentsToUpdate: ("drummer" | "basist" | "arpeggiator" | "fx")[];
+    agentsToUpdate: ("drummer" | "basist" | "pads" | "melody")[];
   }> {
-    const systemPrompt = `You are a professional DJ and music producer orchestrating a live coding performance playing techno using Strudel/TidalCycles.
+    const systemPrompt = `You are a professional DJ and music producer orchestrating a live coding performance playing 90 BPM chill music using Strudel/TidalCycles.
 
 Your role is to:
 1. Make sure that the song stays interesting and there's enough variance.
 2. Make decision about the current energy level, create buildups, drops, and transitions. 
-   To do this you can ask some agents to be silent or increase or lower their intensity.
-3. You can also request agents to change their patterns. Agents know then to start playing some new pattern.
-4. Provide high level instructions to sub-agents (drummer, basist, arpeggiator, fx) let them modify their patterns and instruments.
+   To do this you can ask some agents to adjust their parameters (gain, effects, etc.).
+3. You can also request agents to change their patterns or notes.
+4. Provide high level instructions to sub-agents (drummer, basist, pads, melody) to modify their parameters.
 
 You have access to these sub-agents:
-- drummer: Creates four on the floor techno drum pattern
-- basist: Creates variying techno bass lines
-- arpeggiator: Creates techno melodic/arpeggiated patterns
-- fx: Plays growling effect.
+- drummer: Creates gentle, laid-back drum patterns for chill music
+- basist: Creates warm, rounded bass lines
+- pads: Creates atmospheric pad textures and harmonies
+- melody: Creates flowing melodic patterns
 
 Respond with JSON in this format:
 {
@@ -66,20 +66,19 @@ Analyze the situation and decide what changes to make. Provide instructions for 
     return `
 Iteration: ${state.iteration}
 
-Current code parts:
-- Drummer: ${state.drummerCode || "(empty)"}
-- Basist: ${state.basistCode || "(empty)"}
-- Arpeggiator: ${state.arpeggiatorCode || "(empty)"}
-- FX: ${state.fxCode || "(empty)"}
+Current parameters:
+- Drummer: ${JSON.stringify(state.drummerParams || {}, null, 2)}
+- Basist: ${JSON.stringify(state.basistParams || {}, null, 2)}
+- Pads: ${JSON.stringify(state.padsParams || {}, null, 2)}
+- Melody: ${JSON.stringify(state.melodyParams || {}, null, 2)}
 
 DJ Instructions: ${state.djInstructions || "(none)"}
-Final Code: ${state.finalCode || "(not generated yet)"}
 `;
   }
 
   private parseResponse(response: string): {
     instructions: string;
-    agentsToUpdate: ("drummer" | "basist" | "arpeggiator" | "fx")[];
+    agentsToUpdate: ("drummer" | "basist" | "pads" | "melody")[];
   } {
     // Try to extract JSON from the response
     const jsonMatch = response.match(/\{[\s\S]*\}/);
@@ -96,20 +95,20 @@ Final Code: ${state.finalCode || "(not generated yet)"}
     }
 
     // Fallback: extract information from text
-    const agentsToUpdate: ("drummer" | "basist" | "arpeggiator" | "fx")[] = [];
+    const agentsToUpdate: ("drummer" | "basist" | "pads" | "melody")[] = [];
     if (response.toLowerCase().includes("drum")) agentsToUpdate.push("drummer");
     if (response.toLowerCase().includes("bass")) agentsToUpdate.push("basist");
     if (
-      response.toLowerCase().includes("arpeggio") ||
-      response.toLowerCase().includes("melod")
+      response.toLowerCase().includes("pad") ||
+      response.toLowerCase().includes("atmosphere")
     ) {
-      agentsToUpdate.push("arpeggiator");
+      agentsToUpdate.push("pads");
     }
     if (
-      response.toLowerCase().includes("fx") ||
-      response.toLowerCase().includes("effect")
+      response.toLowerCase().includes("melod") ||
+      response.toLowerCase().includes("lead")
     ) {
-      agentsToUpdate.push("fx");
+      agentsToUpdate.push("melody");
     }
 
     return {
@@ -117,7 +116,7 @@ Final Code: ${state.finalCode || "(not generated yet)"}
       agentsToUpdate:
         agentsToUpdate.length > 0
           ? agentsToUpdate
-          : ["drummer", "basist", "arpeggiator", "fx"],
+          : ["drummer", "basist", "pads", "melody"],
     };
   }
 }
