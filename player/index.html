@@ -99,6 +99,23 @@
         display: flex;
       }
 
+      /* Flash animation for pulse when code is applied */
+      .pulse-animation.flash {
+        animation: pulse-flash 0.6s ease-out;
+      }
+
+      @keyframes pulse-flash {
+        0% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(2.5) drop-shadow(0 0 30px rgba(0, 255, 255, 1));
+        }
+        100% {
+          filter: brightness(1);
+        }
+      }
+
       /* Main pulsing circle */
       .pulse-circle {
         position: absolute;
@@ -187,6 +204,46 @@
         border-color: #00ff00;
         color: #00ff00;
         box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+      }
+
+      /* Green flash animation when code is applied */
+      #status.flash-green {
+        animation: flash-green 0.5s ease-out;
+      }
+
+      @keyframes flash-green {
+        0% {
+          background-color: rgba(0, 255, 0, 0.8);
+          border-color: #00ff00;
+          color: #00ff00;
+          box-shadow: 0 0 20px rgba(0, 255, 0, 0.8);
+        }
+        100% {
+          background-color: rgba(0, 0, 0, 0.7);
+          border-color: #00ffff;
+          color: #00ffff;
+          box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+      }
+
+      /* If status is connected, restore connected state after flash */
+      #status.connected.flash-green {
+        animation: flash-green-connected 0.5s ease-out;
+      }
+
+      @keyframes flash-green-connected {
+        0% {
+          background-color: rgba(0, 255, 0, 0.9);
+          border-color: #00ff00;
+          color: #00ff00;
+          box-shadow: 0 0 25px rgba(0, 255, 0, 1);
+        }
+        100% {
+          background-color: rgba(0, 255, 0, 0.2);
+          border-color: #00ff00;
+          color: #00ff00;
+          box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
       }
 
       /* Bottom section container */
@@ -331,6 +388,15 @@
 
       // Helper function to safely evaluate Strudel code
       function evaluateStrudel(code) {
+        // Flash the pulse animation when code is applied to Strudel
+        const pulseAnimation = document.getElementById("pulse-animation");
+        if (pulseAnimation && pulseAnimation.classList.contains("active")) {
+          pulseAnimation.classList.add("flash");
+          setTimeout(() => {
+            pulseAnimation.classList.remove("flash");
+          }, 600); // Remove after animation completes
+        }
+
         if (typeof evaluate === "function") {
           evaluate(code);
           return true;
@@ -805,6 +871,14 @@ $: note("<c5 eb5 g5 d5>")
               const data = JSON.parse(event.data);
               console.log("Received parameters update:", data);
               logToConsole("Received new data from server", "info");
+
+              // Flash the status indicator when new data is received
+              if (statusEl) {
+                statusEl.classList.add("flash-green");
+                setTimeout(() => {
+                  statusEl.classList.remove("flash-green");
+                }, 500);
+              }
 
               // Update state display if state information is included
               if (data.state) {
