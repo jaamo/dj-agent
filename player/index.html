@@ -1,204 +1,215 @@
 <!DOCTYPE html>
-<script src="https://unpkg.com/@strudel/web"></script>
-<button id="play">Play</button>
-<div id="status" style="margin: 10px; padding: 5px; border: 1px solid #ccc">
-  Not started
-</div>
-<script>
-  // Initialize Strudel instance
-  let strudelInstance = null;
-  let pendingCodeUpdate = null;
-  let currentCycle = 0;
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DJ AGENT</title>
+    <script src="https://unpkg.com/@strudel/web"></script>
+  </head>
+  <body>
+    <button id="play">Play</button>
+    <div id="status" style="margin: 10px; padding: 5px; border: 1px solid #ccc">
+      Not started
+    </div>
+    <script>
+      // Initialize Strudel instance
+      let strudelInstance = null;
+      let pendingCodeUpdate = null;
+      let currentCycle = 0;
 
-  // Helper function to safely evaluate Strudel code
-  function evaluateStrudel(code) {
-    if (typeof evaluate === "function") {
-      evaluate(code);
-      return true;
-    } else if (typeof window.evaluate === "function") {
-      window.evaluate(code);
-      return true;
-    } else {
-      console.error("evaluate function not available");
-      return false;
-    }
-  }
-
-  // Function to build Strudel code from parameters object
-  function buildStrudelCode(params) {
-    let code = "setCps(90/60/4)\n\n// Drums\n";
-
-    // Kick
-    if (params.drummer?.kick) {
-      const k = params.drummer.kick;
-      code += `$: s("bd!4")\n`;
-      if (k.distort !== undefined) code += `  .distort("${k.distort}")\n`;
-      if (k.duck !== undefined) code += `  .duck("${k.duck}")\n`;
-      if (k.lpf !== undefined) code += `  .lpf(${k.lpf})\n`;
-      if (k.duckattack !== undefined)
-        code += `  .duckattack(${k.duckattack})\n`;
-      if (k.duckdepth !== undefined) code += `  .duckdepth(${k.duckdepth})\n`;
-      if (k.gain !== undefined) code += `  .gain(${k.gain})\n`;
-      code += "\n";
-    }
-
-    // Hihat
-    if (params.drummer?.hihat) {
-      const h = params.drummer.hihat;
-      code += `$: s("[- hh]!4")\n`;
-      if (h.gain !== undefined) code += `  .gain(${h.gain})\n`;
-      code += "\n";
-    }
-
-    // Snare
-    if (params.drummer?.snare) {
-      const s = params.drummer.snare;
-      code += `$: s("[- sd]!2")\n`;
-      if (s.gain !== undefined) code += `  .gain(${s.gain})\n`;
-      if (s.delay !== undefined) code += `  .delay(${s.delay})\n`;
-      if (s.lpf !== undefined) code += `  .lpf(${s.lpf})\n`;
-      code += "\n";
-    }
-
-    // Ride
-    if (params.drummer?.ride) {
-      const r = params.drummer.ride;
-      code += `$: s("<rd>")\n`;
-      if (r.slow !== undefined) code += `  .slow(${r.slow})\n`;
-      if (r.gain !== undefined) code += `  .gain(${r.gain})\n`;
-      if (r.room !== undefined) code += `  .room(${r.room})\n`;
-      code += "\n";
-    }
-
-    // White noise
-    if (params.drummer?.whiteNoise) {
-      const w = params.drummer.whiteNoise;
-      code += `$: s("white")\n`;
-      if (w.seg !== undefined) code += `  .seg(${w.seg})\n`;
-      if (w.orbit !== undefined) code += `  .orbit(${w.orbit})\n`;
-      if (w.attack !== undefined) code += `  .attack(${w.attack})\n`;
-      if (w.sustain !== undefined) code += `  .sustain(${w.sustain})\n`;
-      if (w.decay !== undefined) code += `  .decay(${w.decay})\n`;
-      if (w.release !== undefined) code += `  .release(${w.release})\n`;
-      if (w.chorus !== undefined) code += `  .chorus(${w.chorus})\n`;
-      if (w.room !== undefined) code += `  .room(${w.room})\n`;
-      if (w.delay !== undefined) code += `  .delay(${w.delay})\n`;
-      if (w.delaytime !== undefined) code += `  .delaytime(${w.delaytime})\n`;
-      if (w.fm !== undefined) code += `  .fm(${w.fm})\n`;
-      if (w.fmh !== undefined) code += `  .fmh(${w.fmh})\n`;
-      if (w.pan !== undefined) code += `  .pan(${w.pan})\n`;
-      if (w.gain !== undefined) code += `  .gain(${w.gain})\n`;
-      code += "\n";
-    }
-
-    // Bass
-    if (params.basist) {
-      const b = params.basist;
-      code += "// Bass\n";
-      code += `$: note("${b.notes || "c2 - - - eb2 - d2 -"}")\n`;
-      if (b.sound !== undefined) code += `  .s("${b.sound}")\n`;
-      if (b.rel !== undefined) code += `  .rel(${b.rel})\n`;
-      if (b.distort !== undefined) code += `  .distort("${b.distort}")\n`;
-      if (b.lpf !== undefined) code += `  .lpf(${b.lpf})\n`;
-      if (b.slow !== undefined) code += `  .slow(${b.slow})\n`;
-      if (b.orbit !== undefined) code += `  .orbit(${b.orbit})\n`;
-      if (b.room !== undefined) code += `  .room(${b.room})\n`;
-      if (b.roomsize !== undefined) code += `  .roomsize(${b.roomsize})\n`;
-      if (b.gain !== undefined) code += `  .gain(${b.gain})\n`;
-      code += "\n";
-    }
-
-    // Pad
-    if (params.pad) {
-      code += "// Pad\n";
-
-      // Pad1
-      if (params.pad.pad1) {
-        const p1 = params.pad.pad1;
-        code += `$: note("${
-          p1.notes || "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>"
-        }")\n`;
-        if (p1.sound !== undefined) code += `  .sound("${p1.sound}")\n`;
-        if (p1.lpf !== undefined) code += `  .lpf(${p1.lpf})\n`;
-        if (p1.hpf !== undefined) code += `  .hpf(${p1.hpf})\n`;
-        if (p1.room !== undefined) code += `  .room(${p1.room})\n`;
-        if (p1.chorus !== undefined) code += `  .chorus(${p1.chorus})\n`;
-        if (p1.fm !== undefined) code += `  .fm(${p1.fm})\n`;
-        if (p1.gain !== undefined) code += `  .gain(${p1.gain})\n`;
-        if (p1.orbit !== undefined) code += `  .orbit(${p1.orbit})\n`;
-        code += "\n";
-      }
-
-      // Pad2
-      if (params.pad.pad2) {
-        const p2 = params.pad.pad2;
-        code += `$: note("${p2.notes || "c5 eb5 g5 d5"}")\n`;
-        if (p2.slow !== undefined) code += `  .slow(${p2.slow})\n`;
-        if (p2.sound !== undefined) code += `  .sound("${p2.sound}")\n`;
-        if (p2.distort !== undefined) code += `  .distort("${p2.distort}")\n`;
-        if (p2.room !== undefined) code += `  .room(${p2.room})\n`;
-        if (p2.sz !== undefined) code += `  .sz(${p2.sz})\n`;
-        if (p2.fm !== undefined) code += `  .fm(${p2.fm})\n`;
-        if (p2.chorus !== undefined) code += `  .chorus(${p2.chorus})\n`;
-        if (p2.gain !== undefined) code += `  .gain(${p2.gain})\n`;
-        if (p2.attack !== undefined) code += `  .attack(${p2.attack})\n`;
-        if (p2.release !== undefined) code += `  .release(${p2.release})\n`;
-        if (p2.lpf !== undefined) code += `  .lpf(${p2.lpf})\n`;
-        if (p2.hpf !== undefined) code += `  .hpf(${p2.hpf})\n`;
-        if (p2.orbit !== undefined) code += `  .orbit(${p2.orbit})\n`;
-        code += "\n";
-      }
-    }
-
-    // Melody
-    if (params.melody) {
-      const m = params.melody;
-      code += "// Melody\n";
-      code += `$: note("${m.notes || "<c5 eb5 g5 d5>"}")\n`;
-      if (m.sound !== undefined) code += `  .s("${m.sound}")\n`;
-      if (m.delay !== undefined) code += `  .delay(${m.delay})\n`;
-      if (m.delaytime !== undefined) code += `  .delaytime(${m.delaytime})\n`;
-      if (m.distort !== undefined) code += `  .distort("${m.distort}")\n`;
-      if (m.room !== undefined) code += `  .room(${m.room})\n`;
-      if (m.attack !== undefined) code += `  .attack(${m.attack})\n`;
-      if (m.decay !== undefined) code += `  .decay(${m.decay})\n`;
-      if (m.sustain !== undefined) code += `  .sustain(${m.sustain})\n`;
-      if (m.release !== undefined) code += `  .release(${m.release})\n`;
-      if (m.gain !== undefined) code += `  .gain(${m.gain})\n`;
-      if (m.fm !== undefined) code += `  .fm(${m.fm})\n`;
-      if (m.fmh !== undefined) code += `  .fmh(${m.fmh})\n`;
-      if (m.chorus !== undefined) code += `  .chorus(${m.chorus})\n`;
-      if (m.orbit !== undefined) code += `  .orbit(${m.orbit})\n`;
-    }
-
-    return code;
-  }
-
-  // Function to merge received parameters with current parameters state
-  function mergeParameters(receivedParams) {
-    // Deep merge received parameters into current parameters
-    function deepMerge(target, source) {
-      for (const key in source) {
-        if (
-          source[key] &&
-          typeof source[key] === "object" &&
-          !Array.isArray(source[key])
-        ) {
-          if (!target[key]) target[key] = {};
-          deepMerge(target[key], source[key]);
+      // Helper function to safely evaluate Strudel code
+      function evaluateStrudel(code) {
+        if (typeof evaluate === "function") {
+          evaluate(code);
+          return true;
+        } else if (typeof window.evaluate === "function") {
+          window.evaluate(code);
+          return true;
         } else {
-          target[key] = source[key];
+          console.error("evaluate function not available");
+          return false;
         }
       }
-      return target;
-    }
 
-    const merged = JSON.parse(JSON.stringify(parameters)); // Deep clone
-    return deepMerge(merged, receivedParams);
-  }
+      // Function to build Strudel code from parameters object
+      function buildStrudelCode(params) {
+        let code = "setCps(90/60/4)\n\n// Drums\n";
 
-  // Hardcoded Strudel code template
-  const STRUDEL_TEMPLATE = `
+        // Kick
+        if (params.drummer?.kick) {
+          const k = params.drummer.kick;
+          code += `$: s("bd!4")\n`;
+          if (k.distort !== undefined) code += `  .distort("${k.distort}")\n`;
+          if (k.duck !== undefined) code += `  .duck("${k.duck}")\n`;
+          if (k.lpf !== undefined) code += `  .lpf(${k.lpf})\n`;
+          if (k.duckattack !== undefined)
+            code += `  .duckattack(${k.duckattack})\n`;
+          if (k.duckdepth !== undefined)
+            code += `  .duckdepth(${k.duckdepth})\n`;
+          if (k.gain !== undefined) code += `  .gain(${k.gain})\n`;
+          code += "\n";
+        }
+
+        // Hihat
+        if (params.drummer?.hihat) {
+          const h = params.drummer.hihat;
+          code += `$: s("[- hh]!4")\n`;
+          if (h.gain !== undefined) code += `  .gain(${h.gain})\n`;
+          code += "\n";
+        }
+
+        // Snare
+        if (params.drummer?.snare) {
+          const s = params.drummer.snare;
+          code += `$: s("[- sd]!2")\n`;
+          if (s.gain !== undefined) code += `  .gain(${s.gain})\n`;
+          if (s.delay !== undefined) code += `  .delay(${s.delay})\n`;
+          if (s.lpf !== undefined) code += `  .lpf(${s.lpf})\n`;
+          code += "\n";
+        }
+
+        // Ride
+        if (params.drummer?.ride) {
+          const r = params.drummer.ride;
+          code += `$: s("<rd>")\n`;
+          if (r.slow !== undefined) code += `  .slow(${r.slow})\n`;
+          if (r.gain !== undefined) code += `  .gain(${r.gain})\n`;
+          if (r.room !== undefined) code += `  .room(${r.room})\n`;
+          code += "\n";
+        }
+
+        // White noise
+        if (params.drummer?.whiteNoise) {
+          const w = params.drummer.whiteNoise;
+          code += `$: s("white")\n`;
+          if (w.seg !== undefined) code += `  .seg(${w.seg})\n`;
+          if (w.orbit !== undefined) code += `  .orbit(${w.orbit})\n`;
+          if (w.attack !== undefined) code += `  .attack(${w.attack})\n`;
+          if (w.sustain !== undefined) code += `  .sustain(${w.sustain})\n`;
+          if (w.decay !== undefined) code += `  .decay(${w.decay})\n`;
+          if (w.release !== undefined) code += `  .release(${w.release})\n`;
+          if (w.chorus !== undefined) code += `  .chorus(${w.chorus})\n`;
+          if (w.room !== undefined) code += `  .room(${w.room})\n`;
+          if (w.delay !== undefined) code += `  .delay(${w.delay})\n`;
+          if (w.delaytime !== undefined)
+            code += `  .delaytime(${w.delaytime})\n`;
+          if (w.fm !== undefined) code += `  .fm(${w.fm})\n`;
+          if (w.fmh !== undefined) code += `  .fmh(${w.fmh})\n`;
+          if (w.pan !== undefined) code += `  .pan(${w.pan})\n`;
+          if (w.gain !== undefined) code += `  .gain(${w.gain})\n`;
+          code += "\n";
+        }
+
+        // Bass
+        if (params.basist) {
+          const b = params.basist;
+          code += "// Bass\n";
+          code += `$: note("${b.notes || "c2 - - - eb2 - d2 -"}")\n`;
+          if (b.sound !== undefined) code += `  .s("${b.sound}")\n`;
+          if (b.rel !== undefined) code += `  .rel(${b.rel})\n`;
+          if (b.distort !== undefined) code += `  .distort("${b.distort}")\n`;
+          if (b.lpf !== undefined) code += `  .lpf(${b.lpf})\n`;
+          if (b.slow !== undefined) code += `  .slow(${b.slow})\n`;
+          if (b.orbit !== undefined) code += `  .orbit(${b.orbit})\n`;
+          if (b.room !== undefined) code += `  .room(${b.room})\n`;
+          if (b.roomsize !== undefined) code += `  .roomsize(${b.roomsize})\n`;
+          if (b.gain !== undefined) code += `  .gain(${b.gain})\n`;
+          code += "\n";
+        }
+
+        // Pad
+        if (params.pad) {
+          code += "// Pad\n";
+
+          // Pad1
+          if (params.pad.pad1) {
+            const p1 = params.pad.pad1;
+            code += `$: note("${
+              p1.notes || "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>"
+            }")\n`;
+            if (p1.sound !== undefined) code += `  .sound("${p1.sound}")\n`;
+            if (p1.lpf !== undefined) code += `  .lpf(${p1.lpf})\n`;
+            if (p1.hpf !== undefined) code += `  .hpf(${p1.hpf})\n`;
+            if (p1.room !== undefined) code += `  .room(${p1.room})\n`;
+            if (p1.chorus !== undefined) code += `  .chorus(${p1.chorus})\n`;
+            if (p1.fm !== undefined) code += `  .fm(${p1.fm})\n`;
+            if (p1.gain !== undefined) code += `  .gain(${p1.gain})\n`;
+            if (p1.orbit !== undefined) code += `  .orbit(${p1.orbit})\n`;
+            code += "\n";
+          }
+
+          // Pad2
+          if (params.pad.pad2) {
+            const p2 = params.pad.pad2;
+            code += `$: note("${p2.notes || "c5 eb5 g5 d5"}")\n`;
+            if (p2.slow !== undefined) code += `  .slow(${p2.slow})\n`;
+            if (p2.sound !== undefined) code += `  .sound("${p2.sound}")\n`;
+            if (p2.distort !== undefined)
+              code += `  .distort("${p2.distort}")\n`;
+            if (p2.room !== undefined) code += `  .room(${p2.room})\n`;
+            if (p2.sz !== undefined) code += `  .sz(${p2.sz})\n`;
+            if (p2.fm !== undefined) code += `  .fm(${p2.fm})\n`;
+            if (p2.chorus !== undefined) code += `  .chorus(${p2.chorus})\n`;
+            if (p2.gain !== undefined) code += `  .gain(${p2.gain})\n`;
+            if (p2.attack !== undefined) code += `  .attack(${p2.attack})\n`;
+            if (p2.release !== undefined) code += `  .release(${p2.release})\n`;
+            if (p2.lpf !== undefined) code += `  .lpf(${p2.lpf})\n`;
+            if (p2.hpf !== undefined) code += `  .hpf(${p2.hpf})\n`;
+            if (p2.orbit !== undefined) code += `  .orbit(${p2.orbit})\n`;
+            code += "\n";
+          }
+        }
+
+        // Melody
+        if (params.melody) {
+          const m = params.melody;
+          code += "// Melody\n";
+          code += `$: note("${m.notes || "<c5 eb5 g5 d5>"}")\n`;
+          if (m.sound !== undefined) code += `  .s("${m.sound}")\n`;
+          if (m.delay !== undefined) code += `  .delay(${m.delay})\n`;
+          if (m.delaytime !== undefined)
+            code += `  .delaytime(${m.delaytime})\n`;
+          if (m.distort !== undefined) code += `  .distort("${m.distort}")\n`;
+          if (m.room !== undefined) code += `  .room(${m.room})\n`;
+          if (m.attack !== undefined) code += `  .attack(${m.attack})\n`;
+          if (m.decay !== undefined) code += `  .decay(${m.decay})\n`;
+          if (m.sustain !== undefined) code += `  .sustain(${m.sustain})\n`;
+          if (m.release !== undefined) code += `  .release(${m.release})\n`;
+          if (m.gain !== undefined) code += `  .gain(${m.gain})\n`;
+          if (m.fm !== undefined) code += `  .fm(${m.fm})\n`;
+          if (m.fmh !== undefined) code += `  .fmh(${m.fmh})\n`;
+          if (m.chorus !== undefined) code += `  .chorus(${m.chorus})\n`;
+          if (m.orbit !== undefined) code += `  .orbit(${m.orbit})\n`;
+        }
+
+        return code;
+      }
+
+      // Function to merge received parameters with current parameters state
+      function mergeParameters(receivedParams) {
+        // Deep merge received parameters into current parameters
+        function deepMerge(target, source) {
+          for (const key in source) {
+            if (
+              source[key] &&
+              typeof source[key] === "object" &&
+              !Array.isArray(source[key])
+            ) {
+              if (!target[key]) target[key] = {};
+              deepMerge(target[key], source[key]);
+            } else {
+              target[key] = source[key];
+            }
+          }
+          return target;
+        }
+
+        const merged = JSON.parse(JSON.stringify(parameters)); // Deep clone
+        return deepMerge(merged, receivedParams);
+      }
+
+      // Hardcoded Strudel code template
+      const STRUDEL_TEMPLATE = `
 setCps(90/60/4)
 
 // Drums
@@ -294,311 +305,272 @@ $: note("<c5 eb5 g5 d5>")
   .orbit(2)
   `;
 
-  // Parameters structure matching the Strudel code
-  const parameters = {
-    drummer: {
-      kick: {
-        gain: 1,
-      },
-      hihat: {
-        gain: 0.1,
-      },
-      snare: {
-        gain: 0.2,
-      },
-      ride: {
-        gain: 0.2,
-      },
-      whiteNoise: {
-        gain: 0.1,
-      },
-    },
-    basist: {
-      notes: "c2 - - - eb2 - d2 -",
-      distort: "1:0.5",
-      room: 1,
-      roomsize: 6,
-      gain: 0.2,
-    },
-    pad: {
-      pad1: {
-        notes: "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>",
-        lpf: 1000,
-        hpf: 200,
-        room: 2,
-        chorus: 0.5,
-        fm: "sine.range(2, 5)",
-        gain: 0.1,
-      },
-      pad2: {
-        notes: "c5 eb5 g5 d5",
-        distort: "4:0.5",
-        room: 4,
-        sz: 0.9,
-        fm: 2,
-        chorus: 1,
-        gain: 0.005,
-        attack: 0.5,
-        release: 2,
-        lpf: 1000,
-        hpf: 400,
-      },
-    },
-    melody: {
-      notes: "<c5 eb5 g5 d5>",
-      delay: 0.4,
-      distort: "4:0.3",
-      room: 2,
-      attack: 0,
-      decay: 0.05,
-      sustain: 0.05,
-      release: 0.05,
-      gain: 0.1,
-      fm: 2,
-      fmh: 2,
-      chorus: 2,
-    },
-  };
-
-  const WS_URL = "ws://localhost:3001/ws";
-  const statusEl = document.getElementById("status");
-  const playBtn = document.getElementById("play");
-
-  let ws = null;
-  let reconnectTimeout = null;
-
-  function updateStatus(connected) {
-    if (connected) {
-      statusEl.textContent = "Connected";
-      statusEl.style.backgroundColor = "#d4edda";
-      statusEl.style.color = "#155724";
-    } else {
-      statusEl.textContent = "Disconnected";
-      statusEl.style.backgroundColor = "#f8d7da";
-      statusEl.style.color = "#721c24";
-    }
-  }
-
-  function connect() {
-    try {
-      ws = new WebSocket(WS_URL);
-
-      ws.onopen = () => {
-        console.log("WebSocket connected");
-        updateStatus(true);
-        if (reconnectTimeout) {
-          clearTimeout(reconnectTimeout);
-          reconnectTimeout = null;
-        }
+      // Parameters structure matching the Strudel code
+      const parameters = {
+        drummer: {
+          kick: {
+            gain: 1,
+          },
+          hihat: {
+            gain: 0.1,
+          },
+          snare: {
+            gain: 0.2,
+          },
+          ride: {
+            gain: 0.2,
+          },
+          whiteNoise: {
+            gain: 0.1,
+          },
+        },
+        basist: {
+          notes: "c2 - - - eb2 - d2 -",
+          distort: "1:0.5",
+          room: 1,
+          roomsize: 6,
+          gain: 0.2,
+        },
+        pad: {
+          pad1: {
+            notes: "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>",
+            lpf: 1000,
+            hpf: 200,
+            room: 2,
+            chorus: 0.5,
+            fm: "sine.range(2, 5)",
+            gain: 0.1,
+          },
+          pad2: {
+            notes: "c5 eb5 g5 d5",
+            distort: "4:0.5",
+            room: 4,
+            sz: 0.9,
+            fm: 2,
+            chorus: 1,
+            gain: 0.005,
+            attack: 0.5,
+            release: 2,
+            lpf: 1000,
+            hpf: 400,
+          },
+        },
+        melody: {
+          notes: "<c5 eb5 g5 d5>",
+          delay: 0.4,
+          distort: "4:0.3",
+          room: 2,
+          attack: 0,
+          decay: 0.05,
+          sustain: 0.05,
+          release: 0.05,
+          gain: 0.1,
+          fm: 2,
+          fmh: 2,
+          chorus: 2,
+        },
       };
 
-      ws.onmessage = (event) => {
+      const WS_URL = "ws://localhost:3001/ws";
+      const statusEl = document.getElementById("status");
+      const playBtn = document.getElementById("play");
+
+      let ws = null;
+      let reconnectTimeout = null;
+
+      function updateStatus(connected) {
+        if (connected) {
+          statusEl.textContent = "Connected";
+          statusEl.style.backgroundColor = "#d4edda";
+          statusEl.style.color = "#155724";
+        } else {
+          statusEl.textContent = "Disconnected";
+          statusEl.style.backgroundColor = "#f8d7da";
+          statusEl.style.color = "#721c24";
+        }
+      }
+
+      function connect() {
         try {
-          const data = JSON.parse(event.data);
-          console.log("Received parameters update:", data);
+          ws = new WebSocket(WS_URL);
 
-          if (data.type === "parameters" && data.parameters) {
-            // Merge received parameters with current state
-            const mergedParams = mergeParameters(data.parameters);
-            console.log("Received parameters:", data.parameters);
-            console.log("Merged parameters:", mergedParams);
-
-            // Build Strudel code from merged parameters
-            const strudelCode = buildStrudelCode(mergedParams);
-            console.log("Generated Strudel code:", strudelCode);
-
-            // Update local parameters state
-            Object.assign(parameters, mergedParams);
-
-            // Queue code update to apply at next 4th beat boundary
-            if (strudelInstance && currentCycle > 0) {
-              // Check if we're at a 4th beat boundary (cycle % 1 === 0 means whole cycle/bar = 4 beats)
-              const isAtFourthBeat = currentCycle % 1 === 0;
-
-              if (!isAtFourthBeat) {
-                // Not at 4th beat boundary, queue it
-                pendingCodeUpdate = strudelCode;
-                const nextFourthBeat = Math.ceil(currentCycle);
-                console.log(
-                  `⏱️ Code queued for next 4th beat (current cycle: ${currentCycle.toFixed(
-                    2
-                  )}, next: ${nextFourthBeat})`
-                );
-              } else {
-                // At 4th beat boundary, apply immediately
-                evaluateStrudel(strudelCode);
-                console.log("✅ Code evaluated and playing at 4th beat");
-              }
-            } else {
-              // Not started yet or no cycle tracking, apply immediately
-              evaluateStrudel(strudelCode);
-              console.log("✅ Code evaluated and playing");
+          ws.onopen = () => {
+            console.log("WebSocket connected");
+            updateStatus(true);
+            if (reconnectTimeout) {
+              clearTimeout(reconnectTimeout);
+              reconnectTimeout = null;
             }
-          } else if (data.type === "code" && data.code) {
-            // Fallback: if code is sent directly, queue or apply it
-            if (strudelInstance && currentCycle > 0) {
-              const isAtFourthBeat =
-                currentCycle % 1 === 0 || (currentCycle * 4) % 4 === 0;
-              if (!isAtFourthBeat) {
-                pendingCodeUpdate = data.code;
-                const nextFourthBeat = Math.ceil(currentCycle / 1) * 1;
-                console.log(
-                  `⏱️ Code queued for next 4th beat (${nextFourthBeat})`
-                );
-              } else {
-                evaluateStrudel(data.code);
+          };
+
+          ws.onmessage = (event) => {
+            try {
+              const data = JSON.parse(event.data);
+              console.log("Received parameters update:", data);
+
+              if (data.type === "parameters" && data.parameters) {
+                // Merge received parameters with current state
+                const mergedParams = mergeParameters(data.parameters);
+                console.log("Received parameters:", data.parameters);
+                console.log("Merged parameters:", mergedParams);
+
+                // Build Strudel code from merged parameters
+                const strudelCode = buildStrudelCode(mergedParams);
+                console.log("Generated Strudel code:", strudelCode);
+
+                // Update local parameters state
+                Object.assign(parameters, mergedParams);
+
+                // Queue code update to apply at next 4th beat boundary
+                if (strudelInstance && currentCycle > 0) {
+                  // Check if we're at a 4th beat boundary (cycle % 1 === 0 means whole cycle/bar = 4 beats)
+                  const isAtFourthBeat = currentCycle % 1 === 0;
+
+                  if (!isAtFourthBeat) {
+                    // Not at 4th beat boundary, queue it
+                    pendingCodeUpdate = strudelCode;
+                    const nextFourthBeat = Math.ceil(currentCycle);
+                    console.log(
+                      `⏱️ Code queued for next 4th beat (current cycle: ${currentCycle.toFixed(
+                        2
+                      )}, next: ${nextFourthBeat})`
+                    );
+                  } else {
+                    // At 4th beat boundary, apply immediately
+                    evaluateStrudel(strudelCode);
+                    console.log("✅ Code evaluated and playing at 4th beat");
+                  }
+                } else {
+                  // Not started yet or no cycle tracking, apply immediately
+                  evaluateStrudel(strudelCode);
+                  console.log("✅ Code evaluated and playing");
+                }
+              } else if (data.type === "code" && data.code) {
+                // Fallback: if code is sent directly, queue or apply it
+                if (strudelInstance && currentCycle > 0) {
+                  const isAtFourthBeat =
+                    currentCycle % 1 === 0 || (currentCycle * 4) % 4 === 0;
+                  if (!isAtFourthBeat) {
+                    pendingCodeUpdate = data.code;
+                    const nextFourthBeat = Math.ceil(currentCycle / 1) * 1;
+                    console.log(
+                      `⏱️ Code queued for next 4th beat (${nextFourthBeat})`
+                    );
+                  } else {
+                    evaluateStrudel(data.code);
+                  }
+                } else {
+                  evaluateStrudel(data.code);
+                }
               }
-            } else {
-              evaluateStrudel(data.code);
+            } catch (error) {
+              console.error("Error processing message:", error);
             }
-          }
+          };
+
+          ws.onerror = (error) => {
+            console.error("WebSocket error:", error);
+            updateStatus(false);
+          };
+
+          ws.onclose = () => {
+            console.log("WebSocket disconnected");
+            updateStatus(false);
+            // Attempt to reconnect after 3 seconds
+            reconnectTimeout = setTimeout(() => {
+              console.log("Attempting to reconnect...");
+              connect();
+            }, 3000);
+          };
         } catch (error) {
-          console.error("Error processing message:", error);
+          console.error("Error connecting to WebSocket:", error);
+          updateStatus(false);
         }
-      };
+      }
 
-      ws.onerror = (error) => {
-        console.error("WebSocket error:", error);
-        updateStatus(false);
-      };
-
-      ws.onclose = () => {
-        console.log("WebSocket disconnected");
-        updateStatus(false);
-        // Attempt to reconnect after 3 seconds
-        reconnectTimeout = setTimeout(() => {
-          console.log("Attempting to reconnect...");
+      // Play button - connect WebSocket, initialize Strudel, and start playing
+      playBtn.addEventListener("click", async () => {
+        // Connect to WebSocket if not already connected
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
           connect();
-        }, 3000);
-      };
-    } catch (error) {
-      console.error("Error connecting to WebSocket:", error);
-      updateStatus(false);
-    }
-  }
+          // Wait a bit for connection to establish
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
 
-  // Play button - connect WebSocket, initialize Strudel, and start playing
-  playBtn.addEventListener("click", async () => {
-    // Connect to WebSocket if not already connected
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-      connect();
-      // Wait a bit for connection to establish
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
+        // Initialize Strudel and get the instance (only if not already initialized)
+        if (!strudelInstance) {
+          strudelInstance = await initStrudel({
+            prebake: () => samples("github:tidalcycles/dirt-samples"),
+          });
+          console.log("Strudel instance initialized:", strudelInstance);
+        }
 
-    // Initialize Strudel and get the instance (only if not already initialized)
-    if (!strudelInstance) {
-      strudelInstance = await initStrudel({
-        prebake: () => samples("github:tidalcycles/dirt-samples"),
+        // Try to access scheduler - check what's available
+        const scheduler =
+          strudelInstance?.scheduler || strudelInstance?.repl?.scheduler;
+        console.log("Scheduler:", scheduler);
+        console.log(
+          "Scheduler methods:",
+          scheduler ? Object.keys(scheduler) : "No scheduler found"
+        );
+
+        // Try different ways to listen for cycle events
+        if (scheduler) {
+          // Method 1: Try onTrigger if it exists
+          if (typeof scheduler.onTrigger === "function") {
+            scheduler.onTrigger((hap) => {
+              const cycle = hap.whole.begin;
+              handleCycleUpdate(cycle);
+            });
+          }
+          // Method 2: Try onSchedule if it exists
+          else if (typeof scheduler.onSchedule === "function") {
+            scheduler.onSchedule((hap) => {
+              const cycle = hap.whole.begin;
+              handleCycleUpdate(cycle);
+            });
+          }
+          // Method 3: Try addEventListener
+          else if (typeof scheduler.addEventListener === "function") {
+            scheduler.addEventListener("trigger", (hap) => {
+              const cycle = hap.whole.begin;
+              handleCycleUpdate(cycle);
+            });
+          }
+          // Method 4: Try accessing cycle directly from time
+          else {
+            console.warn("Scheduler API not found, using time-based fallback");
+            // Fallback: use time-based approach
+            startTimeBasedBarTracking();
+          }
+        } else {
+          console.warn("No scheduler found, using time-based fallback");
+          startTimeBasedBarTracking();
+        }
+
+        // Start playing with current parameters
+        const strudelCode = buildStrudelCode(parameters);
+        evaluateStrudel(strudelCode);
+        console.log("✅ Started playing music with current parameters");
       });
-      console.log("Strudel instance initialized:", strudelInstance);
-    }
 
-    // Try to access scheduler - check what's available
-    const scheduler =
-      strudelInstance?.scheduler || strudelInstance?.repl?.scheduler;
-    console.log("Scheduler:", scheduler);
-    console.log(
-      "Scheduler methods:",
-      scheduler ? Object.keys(scheduler) : "No scheduler found"
-    );
+      // Function to handle cycle updates
+      function handleCycleUpdate(cycle) {
+        currentCycle = cycle;
 
-    // Try different ways to listen for cycle events
-    if (scheduler) {
-      // Method 1: Try onTrigger if it exists
-      if (typeof scheduler.onTrigger === "function") {
-        scheduler.onTrigger((hap) => {
-          const cycle = hap.whole.begin;
-          handleCycleUpdate(cycle);
-        });
-      }
-      // Method 2: Try onSchedule if it exists
-      else if (typeof scheduler.onSchedule === "function") {
-        scheduler.onSchedule((hap) => {
-          const cycle = hap.whole.begin;
-          handleCycleUpdate(cycle);
-        });
-      }
-      // Method 3: Try addEventListener
-      else if (typeof scheduler.addEventListener === "function") {
-        scheduler.addEventListener("trigger", (hap) => {
-          const cycle = hap.whole.begin;
-          handleCycleUpdate(cycle);
-        });
-      }
-      // Method 4: Try accessing cycle directly from time
-      else {
-        console.warn("Scheduler API not found, using time-based fallback");
-        // Fallback: use time-based approach
-        startTimeBasedBarTracking();
-      }
-    } else {
-      console.warn("No scheduler found, using time-based fallback");
-      startTimeBasedBarTracking();
-    }
+        // Update status with cycle info
+        const cycleInfo = `Cycle: ${cycle.toFixed(2)}`;
+        if (statusEl.textContent.includes("Connected")) {
+          statusEl.textContent = `Connected - ${cycleInfo}`;
+        }
 
-    // Start playing with current parameters
-    const strudelCode = buildStrudelCode(parameters);
-    evaluateStrudel(strudelCode);
-    console.log("✅ Started playing music with current parameters");
-  });
+        // Apply changes only every 4th beat
+        // If cycle represents beats, check if it's a multiple of 4
+        // If cycle represents bars (where 1 cycle = 4 beats), check if cycle % 1 === 0
+        const isEveryFourthBeat = cycle % 1 === 0;
 
-  // Function to handle cycle updates
-  function handleCycleUpdate(cycle) {
-    currentCycle = cycle;
-
-    // Update status with cycle info
-    const cycleInfo = `Cycle: ${cycle.toFixed(2)}`;
-    if (statusEl.textContent.includes("Connected")) {
-      statusEl.textContent = `Connected - ${cycleInfo}`;
-    }
-
-    // Apply changes only every 4th beat
-    // If cycle represents beats, check if it's a multiple of 4
-    // If cycle represents bars (where 1 cycle = 4 beats), check if cycle % 1 === 0
-    const isEveryFourthBeat = cycle % 1 === 0;
-
-    if (isEveryFourthBeat) {
-      console.log(`🎵 Every 4th beat reached (cycle: ${cycle.toFixed(2)})`);
-
-      // Apply pending code update
-      if (pendingCodeUpdate) {
-        console.log("Applying queued code update at 4th beat boundary");
-        evaluateStrudel(pendingCodeUpdate);
-        pendingCodeUpdate = null;
-      }
-    }
-  }
-
-  // Fallback: time-based beat tracking (every 4th beat)
-  function startTimeBasedBarTracking() {
-    const BPM = 90;
-    const BEAT_DURATION_MS = (60 / BPM) * 1000; // Duration of one beat in ms (~666.67ms)
-    const BEATS_PER_CHANGE = 4; // Change every 4th beat
-    const CHANGE_INTERVAL_MS = BEAT_DURATION_MS * BEATS_PER_CHANGE; // ~2667ms
-
-    let startTime = Date.now();
-    let beatNumber = 0;
-    let lastChangeBeat = -1;
-
-    setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const currentBeat = Math.floor(elapsed / BEAT_DURATION_MS);
-
-      // Check if we've reached a new beat that's a multiple of 4
-      if (currentBeat !== beatNumber) {
-        beatNumber = currentBeat;
-
-        // Check if this is every 4th beat (beat 0, 4, 8, 12, etc.)
-        if (
-          beatNumber % BEATS_PER_CHANGE === 0 &&
-          beatNumber !== lastChangeBeat
-        ) {
-          lastChangeBeat = beatNumber;
-          const cycle = beatNumber / BEATS_PER_CHANGE; // Convert to "bars" (every 4 beats = 1 bar)
-          console.log(
-            `🎵 Every 4th beat reached (beat ${beatNumber}, bar ${cycle})`
-          );
+        if (isEveryFourthBeat) {
+          console.log(`🎵 Every 4th beat reached (cycle: ${cycle.toFixed(2)})`);
 
           // Apply pending code update
           if (pendingCodeUpdate) {
@@ -606,11 +578,52 @@ $: note("<c5 eb5 g5 d5>")
             evaluateStrudel(pendingCodeUpdate);
             pendingCodeUpdate = null;
           }
-
-          // Also call handleCycleUpdate to update status
-          handleCycleUpdate(cycle);
         }
       }
-    }, 50); // Check every 50ms for precision
-  }
-</script>
+
+      // Fallback: time-based beat tracking (every 4th beat)
+      function startTimeBasedBarTracking() {
+        const BPM = 90;
+        const BEAT_DURATION_MS = (60 / BPM) * 1000; // Duration of one beat in ms (~666.67ms)
+        const BEATS_PER_CHANGE = 4; // Change every 4th beat
+        const CHANGE_INTERVAL_MS = BEAT_DURATION_MS * BEATS_PER_CHANGE; // ~2667ms
+
+        let startTime = Date.now();
+        let beatNumber = 0;
+        let lastChangeBeat = -1;
+
+        setInterval(() => {
+          const elapsed = Date.now() - startTime;
+          const currentBeat = Math.floor(elapsed / BEAT_DURATION_MS);
+
+          // Check if we've reached a new beat that's a multiple of 4
+          if (currentBeat !== beatNumber) {
+            beatNumber = currentBeat;
+
+            // Check if this is every 4th beat (beat 0, 4, 8, 12, etc.)
+            if (
+              beatNumber % BEATS_PER_CHANGE === 0 &&
+              beatNumber !== lastChangeBeat
+            ) {
+              lastChangeBeat = beatNumber;
+              const cycle = beatNumber / BEATS_PER_CHANGE; // Convert to "bars" (every 4 beats = 1 bar)
+              console.log(
+                `🎵 Every 4th beat reached (beat ${beatNumber}, bar ${cycle})`
+              );
+
+              // Apply pending code update
+              if (pendingCodeUpdate) {
+                console.log("Applying queued code update at 4th beat boundary");
+                evaluateStrudel(pendingCodeUpdate);
+                pendingCodeUpdate = null;
+              }
+
+              // Also call handleCycleUpdate to update status
+              handleCycleUpdate(cycle);
+            }
+          }
+        }, 50); // Check every 50ms for precision
+      }
+    </script>
+  </body>
+</html>
