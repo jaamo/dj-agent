@@ -47,6 +47,8 @@ program
         djInstructions: "",
         iteration: 0,
         elapsedTime: 0,
+        currentPhase: "Intro",
+        energyLevel: 1,
         userRequest: options.request || undefined,
       };
 
@@ -63,8 +65,8 @@ program
       }
 
       console.log("✅ DJ Agent System completed!\n");
-      console.log("Final Parameters:\n");
-      console.log(JSON.stringify(state.finalParameters, null, 2));
+      console.log("State after iterations:\n");
+      console.log(JSON.stringify(state, null, 2));
     } catch (error) {
       console.error("Error:", error);
       if (error instanceof Error) {

@@ -21,11 +21,26 @@ async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
   console.log(`[DJ] Orchestration complete!`);
   console.log(`[DJ] Decision: ${decision.instructions}`);
   console.log(`[DJ] Agents to update: ${decision.agentsToUpdate.join(", ")}`);
+  if (decision.currentPhase) {
+    console.log(`[DJ] Current Phase: ${decision.currentPhase}`);
+  }
+  if (decision.energyLevel !== undefined) {
+    console.log(`[DJ] Energy Level: ${decision.energyLevel}/10`);
+  }
 
-  return {
+  const result: Partial<DJGraphState> = {
     djInstructions: decision.instructions,
     elapsedTime,
   };
+
+  if (decision.currentPhase) {
+    result.currentPhase = decision.currentPhase;
+  }
+  if (decision.energyLevel !== undefined) {
+    result.energyLevel = decision.energyLevel;
+  }
+
+  return result;
 }
 
 /**
@@ -223,6 +238,21 @@ export function createDJGraph() {
       iteration: {
         reducer: (x: number, y: number) => y ?? x,
         default: () => 0,
+      },
+      elapsedTime: {
+        reducer: (x: number, y: number) => y ?? x,
+        default: () => 0,
+      },
+      currentPhase: {
+        reducer: (
+          x: "Intro" | "Build" | "Peak" | "Fade" | "Breakdown",
+          y: "Intro" | "Build" | "Peak" | "Fade" | "Breakdown"
+        ) => y ?? x,
+        default: () => "Intro" as const,
+      },
+      energyLevel: {
+        reducer: (x: number, y: number) => y ?? x,
+        default: () => 1,
       },
       userRequest: {
         reducer: (x: string | undefined, y: string | undefined) => y ?? x,

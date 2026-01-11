@@ -123,6 +123,12 @@ export interface DJGraphState {
   // Elapsed time in seconds (tracked from when the system started)
   elapsedTime: number;
 
+  // Current phase of the music (defined by DJ agent)
+  currentPhase: "Intro" | "Build" | "Peak" | "Fade" | "Breakdown";
+
+  // Energy level from 1-10 (defined by DJ agent)
+  energyLevel: number;
+
   // User input/request
   userRequest?: string;
 }

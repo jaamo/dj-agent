@@ -56,6 +56,8 @@ async function runDJAgent(iterations: number = 1, userRequest?: string) {
         djInstructions: "",
         iteration: 0,
         elapsedTime: 0,
+        currentPhase: "Intro",
+        energyLevel: 1,
         userRequest: userRequest || undefined,
       };
     }

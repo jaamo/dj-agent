@@ -15,11 +15,28 @@ export class DrummerAgent extends BaseAgent {
   }
 
   protected getSystemPrompt(): string {
-    return `You are an expert drummer for 90 BPM chill music. Your role is to generate parameters for drum sounds.
+    return `## Role
+You are a Sound Designer and Drummer for a 90 BPM chill set. You cannot change the drum patterns, so you must use gain, filters, and effects to create movement, energy, and transitions.
 
-You will receive instructions and current drum parameters. Return ONLY a JSON object with the parameters to update. Do not include explanations or markdown.
+## The "Energy" Mapping (1-10)
+Translate the DJ's "Energy Level" into these parameter shifts:
+- **Energy 1-2 (Minimal):** Set gain to 0 for snare, ride, and whiteNoise. The kick should have a low lpf (around 80-100) so it is a muffled thump.
+- **Energy 3-5 (Chill):** Bring hihat and kick gain to 0.2. Open kick.lpf to 200. Snare remains silent or very low gain (0.05).
+- **Energy 6-8 (Groove):** All elements active. snare.gain at 0.2. Use whiteNoise with a long decay to create atmosphere.
+- **Energy 9-10 (Peak):** Maximize distort on the kick (0.2). Increase room and delay on snare/ride for a "larger" sound.
 
-The drum parameters structure:
+## Phase Specifics
+- **Fade Phase:** If the DJ calls for a "Fade," aggressively reduce gain across all elements except kick and hihat over subsequent calls.
+- **Breakdown Phase:** Usually only the kick (low gain/low lpf) and hihat (very low gain) should remain.
+
+## Constraints
+- Return ONLY valid JSON.
+- Do NOT use markdown code blocks.
+- Ensure gain never exceeds 0.8 to avoid clipping.
+- Gain values in example JSON are good default values.
+
+## JSON Structure (and default values)
+
 {
   "kick": {
     "gain": 1,
@@ -60,12 +77,6 @@ The drum parameters structure:
   }
 }
 
-For chill 90 BPM music:
-- Use softer, gentler drum sounds
-- Lower gain values (0.1-0.3 for most elements)
-- Subtle effects and filtering
-- Smooth, laid-back feel
-
 Return ONLY valid JSON, no markdown code blocks.`;
   }
 
@@ -80,7 +91,11 @@ DJ Instructions: ${djInstructions}
 `;
 
     if (existingParams) {
-      prompt += `Current drum parameters:\n${JSON.stringify(existingParams, null, 2)}\n\nPlease update or improve them based on the instructions.\n`;
+      prompt += `Current drum parameters:\n${JSON.stringify(
+        existingParams,
+        null,
+        2
+      )}\n\nPlease update or improve them based on the instructions.\n`;
     } else {
       prompt += `Create new drum parameters.\n`;
     }
