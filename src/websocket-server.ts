@@ -6,6 +6,10 @@ import { DJGraphState } from "./types.js";
 
 const PORT = 3001;
 
+// Persistent state for elapsed time tracking across runs
+let systemStartTime: number | null = null;
+let persistentState: DJGraphState | null = null;
+
 // Store connected clients
 const clients = new Set<ServerWebSocket<unknown>>();
 
@@ -31,33 +35,70 @@ async function runDJAgent(iterations: number = 1, userRequest?: string) {
   try {
     const graph = createDJGraph();
 
-    let state: DJGraphState = {
-      drummerParams: {},
-      basistParams: {},
-      padsParams: {},
-      melodyParams: {},
-      finalParameters: {
-        drummer: {},
-        basist: {},
-        pad: {},
-        melody: {},
-      },
-      djInstructions: "",
-      iteration: 0,
-      userRequest: userRequest || undefined,
-    };
+    // Initialize system start time on first run
+    if (systemStartTime === null) {
+      systemStartTime = Date.now();
+    }
+
+    // Initialize or use persistent state
+    if (persistentState === null) {
+      persistentState = {
+        drummerParams: {},
+        basistParams: {},
+        padsParams: {},
+        melodyParams: {},
+        finalParameters: {
+          drummer: {},
+          basist: {},
+          pad: {},
+          melody: {},
+        },
+        djInstructions: "",
+        iteration: 0,
+        elapsedTime: 0,
+        userRequest: userRequest || undefined,
+      };
+    }
+
+    // Update elapsed time from system start
+    const currentElapsedTime =
+      systemStartTime !== null ? (Date.now() - systemStartTime) / 1000 : 0;
+    persistentState.elapsedTime = currentElapsedTime;
+
+    if (userRequest) {
+      persistentState.userRequest = userRequest;
+    }
+
+    let state = persistentState;
 
     for (let i = 0; i < iterations; i++) {
       console.log(`\n--- Iteration ${i + 1} ---\n`);
+
+      // Update elapsed time before each iteration
+      if (systemStartTime !== null) {
+        state.elapsedTime = (Date.now() - systemStartTime) / 1000;
+      }
+
       state = await graph.invoke(state);
+
+      // Update persistent state
+      persistentState = {
+        ...persistentState,
+        ...state,
+      } as DJGraphState;
 
       // Broadcast the final parameters after each iteration
       if (state.finalParameters) {
-        console.log(`Broadcasting parameters update (iteration ${i + 1})`);
+        console.log(
+          `Broadcasting parameters update (iteration ${
+            i + 1
+          }, elapsed: ${state.elapsedTime.toFixed(2)}s)`
+        );
         broadcastParameters(state.finalParameters);
       }
 
       console.log(`DJ Instructions: ${state.djInstructions}\n`);
+      console.log(`Elapsed Time: ${state.elapsedTime.toFixed(2)}s\n`);
       console.log("Generated Parameters:");
       console.log(`  Drummer:`, JSON.stringify(state.drummerParams, null, 2));
       console.log(`  Basist:`, JSON.stringify(state.basistParams, null, 2));

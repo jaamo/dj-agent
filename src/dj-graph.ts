@@ -6,12 +6,25 @@ import { BasistAgent } from "./agents/basist.js";
 import { PadsAgent } from "./agents/pads.js";
 import { MelodyAgent } from "./agents/melody.js";
 
+// Track when the graph execution started (module-level)
+let graphStartTime: number | null = null;
+
 /**
  * DJ node - orchestrates and decides what changes to make
  */
 async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
+  // Initialize start time on first execution
+  if (graphStartTime === null) {
+    graphStartTime = Date.now();
+  }
+
+  // Calculate elapsed time from start
+  const elapsedTime = (Date.now() - graphStartTime) / 1000;
+
   const dj = new DJAgent();
-  console.log(`[DJ] Orchestrating...`);
+  console.log(
+    `[DJ] Orchestrating... (elapsed time: ${elapsedTime.toFixed(2)}s)`
+  );
   const decision = await dj.orchestrate(state);
   console.log(`[DJ] Orchestration complete!`);
   console.log(`[DJ] Decision: ${decision.instructions}`);
@@ -19,6 +32,7 @@ async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 
   return {
     djInstructions: decision.instructions,
+    elapsedTime,
   };
 }
 
@@ -28,9 +42,16 @@ async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 async function drummerNode(
   state: DJGraphState
 ): Promise<Partial<DJGraphState>> {
+  // Use elapsed time from state (updated by websocket server)
+  const elapsedTime = state.elapsedTime || 0;
+
   try {
     const drummer = new DrummerAgent();
-    console.log(`[Drummer] Generating parameters...`);
+    console.log(
+      `[Drummer] Generating parameters... (elapsed time: ${elapsedTime.toFixed(
+        2
+      )}s)`
+    );
     const params = await drummer.generateParameters(
       state.djInstructions || "",
       state.drummerParams
@@ -39,11 +60,13 @@ async function drummerNode(
 
     return {
       drummerParams: { ...state.drummerParams, ...params },
+      elapsedTime,
     };
   } catch (error) {
     console.error("[Drummer] Error:", error);
     return {
       // Keep existing parameters on error
+      elapsedTime,
     };
   }
 }
@@ -52,9 +75,16 @@ async function drummerNode(
  * Basist node - generates/updates bass parameters
  */
 async function basistNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
+  // Use elapsed time from state (updated by websocket server)
+  const elapsedTime = state.elapsedTime || 0;
+
   try {
     const basist = new BasistAgent();
-    console.log(`[Basist] Generating parameters...`);
+    console.log(
+      `[Basist] Generating parameters... (elapsed time: ${elapsedTime.toFixed(
+        2
+      )}s)`
+    );
 
     const params = await basist.generateParameters(
       state.djInstructions || "",
@@ -65,11 +95,13 @@ async function basistNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 
     return {
       basistParams: { ...state.basistParams, ...params },
+      elapsedTime,
     };
   } catch (error) {
     console.error("[Basist] Error:", error);
     return {
       // Keep existing parameters on error
+      elapsedTime,
     };
   }
 }
@@ -77,12 +109,17 @@ async function basistNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
 /**
  * Pads node - generates/updates pad parameters
  */
-async function padsNode(
-  state: DJGraphState
-): Promise<Partial<DJGraphState>> {
+async function padsNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
+  // Use elapsed time from state (updated by websocket server)
+  const elapsedTime = state.elapsedTime || 0;
+
   try {
     const pads = new PadsAgent();
-    console.log(`[Pads] Generating parameters...`);
+    console.log(
+      `[Pads] Generating parameters... (elapsed time: ${elapsedTime.toFixed(
+        2
+      )}s)`
+    );
 
     const params = await pads.generateParameters(
       state.djInstructions || "",
@@ -93,11 +130,13 @@ async function padsNode(
 
     return {
       padsParams: { ...state.padsParams, ...params },
+      elapsedTime,
     };
   } catch (error) {
     console.error("[Pads] Error:", error);
     return {
       // Keep existing parameters on error
+      elapsedTime,
     };
   }
 }
@@ -105,12 +144,17 @@ async function padsNode(
 /**
  * Melody node - generates/updates melody parameters
  */
-async function melodyNode(
-  state: DJGraphState
-): Promise<Partial<DJGraphState>> {
+async function melodyNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
+  // Use elapsed time from state (updated by websocket server)
+  const elapsedTime = state.elapsedTime || 0;
+
   try {
     const melody = new MelodyAgent();
-    console.log(`[Melody] Generating parameters...`);
+    console.log(
+      `[Melody] Generating parameters... (elapsed time: ${elapsedTime.toFixed(
+        2
+      )}s)`
+    );
 
     const params = await melody.generateParameters(
       state.djInstructions || "",
@@ -121,11 +165,13 @@ async function melodyNode(
 
     return {
       melodyParams: { ...state.melodyParams, ...params },
+      elapsedTime,
     };
   } catch (error) {
     console.error("[Melody] Error:", error);
     return {
       // Keep existing parameters on error
+      elapsedTime,
     };
   }
 }

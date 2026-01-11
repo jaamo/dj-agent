@@ -120,6 +120,9 @@ export interface DJGraphState {
   // Current iteration/round
   iteration: number;
 
+  // Elapsed time in seconds (tracked from when the system started)
+  elapsedTime: number;
+
   // User input/request
   userRequest?: string;
 }

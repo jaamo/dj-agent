@@ -46,6 +46,7 @@ program
         },
         djInstructions: "",
         iteration: 0,
+        elapsedTime: 0,
         userRequest: options.request || undefined,
       };
 
