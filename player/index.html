@@ -11,6 +11,21 @@
     <div id="status" style="margin: 10px; padding: 5px; border: 1px solid #ccc">
       Not started
     </div>
+    <div
+      id="console"
+      style="
+        margin: 10px;
+        padding: 10px;
+        border: 1px solid #ccc;
+        background-color: #1e1e1e;
+        color: #d4d4d4;
+        font-family: monospace;
+        font-size: 12px;
+        height: 300px;
+        overflow-y: auto;
+        max-height: 300px;
+      "
+    ></div>
     <script>
       // Initialize Strudel instance
       let strudelInstance = null;
@@ -374,19 +389,44 @@ $: note("<c5 eb5 g5 d5>")
       const WS_URL = "ws://localhost:3001/ws";
       const statusEl = document.getElementById("status");
       const playBtn = document.getElementById("play");
+      const consoleEl = document.getElementById("console");
 
       let ws = null;
       let reconnectTimeout = null;
+
+      // Console logging function - prepends messages to console
+      function logToConsole(message, type = "info") {
+        const timestamp = new Date().toLocaleTimeString();
+        const colors = {
+          info: "#d4d4d4",
+          success: "#4ec9b0",
+          error: "#f48771",
+          warning: "#dcdcaa",
+        };
+        const color = colors[type] || colors.info;
+        const logEntry = document.createElement("div");
+        logEntry.style.color = color;
+        logEntry.style.marginBottom = "4px";
+        logEntry.textContent = `[${timestamp}] ${message}`;
+        consoleEl.insertBefore(logEntry, consoleEl.firstChild);
+
+        // Keep console from growing too large (limit to 100 messages)
+        while (consoleEl.children.length > 100) {
+          consoleEl.removeChild(consoleEl.lastChild);
+        }
+      }
 
       function updateStatus(connected) {
         if (connected) {
           statusEl.textContent = "Connected";
           statusEl.style.backgroundColor = "#d4edda";
           statusEl.style.color = "#155724";
+          logToConsole("WebSocket connected", "success");
         } else {
           statusEl.textContent = "Disconnected";
           statusEl.style.backgroundColor = "#f8d7da";
           statusEl.style.color = "#721c24";
+          logToConsole("WebSocket disconnected", "error");
         }
       }
 
@@ -407,12 +447,19 @@ $: note("<c5 eb5 g5 d5>")
             try {
               const data = JSON.parse(event.data);
               console.log("Received parameters update:", data);
+              logToConsole("Received new data from server", "info");
 
               if (data.type === "parameters" && data.parameters) {
                 // Merge received parameters with current state
                 const mergedParams = mergeParameters(data.parameters);
                 console.log("Received parameters:", data.parameters);
                 console.log("Merged parameters:", mergedParams);
+                logToConsole(
+                  `Parameters received: ${Object.keys(data.parameters).join(
+                    ", "
+                  )}`,
+                  "info"
+                );
 
                 // Build Strudel code from merged parameters
                 const strudelCode = buildStrudelCode(mergedParams);
@@ -430,46 +477,62 @@ $: note("<c5 eb5 g5 d5>")
                     // Not at 4th beat boundary, queue it
                     pendingCodeUpdate = strudelCode;
                     const nextFourthBeat = Math.ceil(currentCycle);
-                    console.log(
-                      `⏱️ Code queued for next 4th beat (current cycle: ${currentCycle.toFixed(
-                        2
-                      )}, next: ${nextFourthBeat})`
-                    );
+                    const message = `Code queued for next 4th beat (current cycle: ${currentCycle.toFixed(
+                      2
+                    )}, next: ${nextFourthBeat})`;
+                    console.log(`⏱️ ${message}`);
+                    logToConsole(message, "warning");
                   } else {
                     // At 4th beat boundary, apply immediately
                     evaluateStrudel(strudelCode);
                     console.log("✅ Code evaluated and playing at 4th beat");
+                    logToConsole(
+                      "Code applied to Strudel at 4th beat boundary",
+                      "success"
+                    );
                   }
                 } else {
                   // Not started yet or no cycle tracking, apply immediately
                   evaluateStrudel(strudelCode);
                   console.log("✅ Code evaluated and playing");
+                  logToConsole("Code applied to Strudel", "success");
                 }
               } else if (data.type === "code" && data.code) {
                 // Fallback: if code is sent directly, queue or apply it
+                logToConsole("Received raw code from server", "info");
                 if (strudelInstance && currentCycle > 0) {
                   const isAtFourthBeat =
                     currentCycle % 1 === 0 || (currentCycle * 4) % 4 === 0;
                   if (!isAtFourthBeat) {
                     pendingCodeUpdate = data.code;
                     const nextFourthBeat = Math.ceil(currentCycle / 1) * 1;
-                    console.log(
-                      `⏱️ Code queued for next 4th beat (${nextFourthBeat})`
-                    );
+                    const message = `Code queued for next 4th beat (${nextFourthBeat})`;
+                    console.log(`⏱️ ${message}`);
+                    logToConsole(message, "warning");
                   } else {
                     evaluateStrudel(data.code);
+                    logToConsole("Raw code applied to Strudel", "success");
                   }
                 } else {
                   evaluateStrudel(data.code);
+                  logToConsole("Raw code applied to Strudel", "success");
                 }
               }
             } catch (error) {
               console.error("Error processing message:", error);
+              logToConsole(
+                `Error processing message: ${error.message}`,
+                "error"
+              );
             }
           };
 
           ws.onerror = (error) => {
             console.error("WebSocket error:", error);
+            logToConsole(
+              `WebSocket error: ${error.message || "Connection error"}`,
+              "error"
+            );
             updateStatus(false);
           };
 
@@ -479,19 +542,27 @@ $: note("<c5 eb5 g5 d5>")
             // Attempt to reconnect after 3 seconds
             reconnectTimeout = setTimeout(() => {
               console.log("Attempting to reconnect...");
+              logToConsole("Attempting to reconnect...", "warning");
               connect();
             }, 3000);
           };
         } catch (error) {
           console.error("Error connecting to WebSocket:", error);
+          logToConsole(
+            `Error connecting to WebSocket: ${error.message}`,
+            "error"
+          );
           updateStatus(false);
         }
       }
 
       // Play button - connect WebSocket, initialize Strudel, and start playing
       playBtn.addEventListener("click", async () => {
+        logToConsole("Play button clicked", "info");
+
         // Connect to WebSocket if not already connected
         if (!ws || ws.readyState !== WebSocket.OPEN) {
+          logToConsole("Connecting to WebSocket...", "info");
           connect();
           // Wait a bit for connection to establish
           await new Promise((resolve) => setTimeout(resolve, 500));
@@ -499,10 +570,12 @@ $: note("<c5 eb5 g5 d5>")
 
         // Initialize Strudel and get the instance (only if not already initialized)
         if (!strudelInstance) {
+          logToConsole("Initializing Strudel...", "info");
           strudelInstance = await initStrudel({
             prebake: () => samples("github:tidalcycles/dirt-samples"),
           });
           console.log("Strudel instance initialized:", strudelInstance);
+          logToConsole("Strudel initialized successfully", "success");
         }
 
         // Try to access scheduler - check what's available
@@ -552,6 +625,10 @@ $: note("<c5 eb5 g5 d5>")
         const strudelCode = buildStrudelCode(parameters);
         evaluateStrudel(strudelCode);
         console.log("✅ Started playing music with current parameters");
+        logToConsole(
+          "Started playing music with current parameters",
+          "success"
+        );
       });
 
       // Function to handle cycle updates
@@ -575,6 +652,10 @@ $: note("<c5 eb5 g5 d5>")
           // Apply pending code update
           if (pendingCodeUpdate) {
             console.log("Applying queued code update at 4th beat boundary");
+            logToConsole(
+              `Applying queued code update at bar ${cycle.toFixed(0)}`,
+              "success"
+            );
             evaluateStrudel(pendingCodeUpdate);
             pendingCodeUpdate = null;
           }
@@ -614,6 +695,10 @@ $: note("<c5 eb5 g5 d5>")
               // Apply pending code update
               if (pendingCodeUpdate) {
                 console.log("Applying queued code update at 4th beat boundary");
+                logToConsole(
+                  `Applying queued code update at bar ${cycle} (time-based)`,
+                  "success"
+                );
                 evaluateStrudel(pendingCodeUpdate);
                 pendingCodeUpdate = null;
               }
