@@ -63,15 +63,16 @@ Analyze the situation and decide what changes to make. Provide instructions for 
   }
 
   private formatState(state: DJGraphState): string {
-    const elapsedMinutes = Math.floor(state.elapsedTime / 60);
-    const elapsedSeconds = Math.floor(state.elapsedTime % 60);
+    const elapsedTime = state.elapsedTime || 0;
+    const elapsedMinutes = Math.floor(elapsedTime / 60);
+    const elapsedSeconds = Math.floor(elapsedTime % 60);
     const timeString = `${elapsedMinutes}:${elapsedSeconds
       .toString()
       .padStart(2, "0")}`;
 
     return `
 Iteration: ${state.iteration}
-Elapsed Time: ${timeString} (${state.elapsedTime.toFixed(2)}s)
+Elapsed Time: ${timeString} (${elapsedTime.toFixed(2)}s)
 
 Current parameters:
 - Drummer: ${JSON.stringify(state.drummerParams || {}, null, 2)}

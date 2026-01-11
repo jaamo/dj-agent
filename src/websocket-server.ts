@@ -89,16 +89,18 @@ async function runDJAgent(iterations: number = 1, userRequest?: string) {
 
       // Broadcast the final parameters after each iteration
       if (state.finalParameters) {
+        const elapsedTime = state.elapsedTime || 0;
         console.log(
           `Broadcasting parameters update (iteration ${
             i + 1
-          }, elapsed: ${state.elapsedTime.toFixed(2)}s)`
+          }, elapsed: ${elapsedTime.toFixed(2)}s)`
         );
         broadcastParameters(state.finalParameters);
       }
 
+      const elapsedTime = state.elapsedTime || 0;
       console.log(`DJ Instructions: ${state.djInstructions}\n`);
-      console.log(`Elapsed Time: ${state.elapsedTime.toFixed(2)}s\n`);
+      console.log(`Elapsed Time: ${elapsedTime.toFixed(2)}s\n`);
       console.log("Generated Parameters:");
       console.log(`  Drummer:`, JSON.stringify(state.drummerParams, null, 2));
       console.log(`  Basist:`, JSON.stringify(state.basistParams, null, 2));

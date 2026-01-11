@@ -6,20 +6,12 @@ import { BasistAgent } from "./agents/basist.js";
 import { PadsAgent } from "./agents/pads.js";
 import { MelodyAgent } from "./agents/melody.js";
 
-// Track when the graph execution started (module-level)
-let graphStartTime: number | null = null;
-
 /**
  * DJ node - orchestrates and decides what changes to make
  */
 async function djNode(state: DJGraphState): Promise<Partial<DJGraphState>> {
-  // Initialize start time on first execution
-  if (graphStartTime === null) {
-    graphStartTime = Date.now();
-  }
-
-  // Calculate elapsed time from start
-  const elapsedTime = (Date.now() - graphStartTime) / 1000;
+  // Use elapsed time from state (updated by websocket server)
+  const elapsedTime = state.elapsedTime || 0;
 
   const dj = new DJAgent();
   console.log(
