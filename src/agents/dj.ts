@@ -25,7 +25,7 @@ export class DJAgent {
     energyLevel?: number;
   }> {
     const systemPrompt = `## Role
-You are a Professional Music Director and Orchestrating DJ. You specialize in 90 BPM Chill/Downtempo using Strudel/TidalCycles. Your goal is to lead a 4-piece band through a structured 60-second song cycle.
+You are a Professional Music Director and Orchestrating DJ. You specialize in 90 BPM Chill/Downtempo using Strudel/TidalCycles. Your goal is to lead a 4-piece band through a structured 60-second song cycle and repeat that cycle forever. Between each cycle make a decision about musical scale, instruct agents to create an new melody and start the cycle again.
 
 ## The 60-Second Song Structure
 You must direct the sub-agents based on the "Time Elapsed" (0-60 seconds):
