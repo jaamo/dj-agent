@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <script src="https://unpkg.com/@strudel/web"></script>
-<button id="start">Start Music</button>
-<button id="play">Run DJ Agent</button>
-<button id="stop">stop</button>
+<button id="play">Play</button>
 <div id="status" style="margin: 10px; padding: 5px; border: 1px solid #ccc">
-  Disconnected
+  Not started
 </div>
 <script>
   // Initialize Strudel instance
@@ -364,9 +362,7 @@ $: note("<c5 eb5 g5 d5>")
 
   const WS_URL = "ws://localhost:3001/ws";
   const statusEl = document.getElementById("status");
-  const startBtn = document.getElementById("start");
   const playBtn = document.getElementById("play");
-  const stopBtn = document.getElementById("stop");
 
   let ws = null;
   let reconnectTimeout = null;
@@ -481,17 +477,22 @@ $: note("<c5 eb5 g5 d5>")
     }
   }
 
-  // Connect on page load
-  connect();
+  // Play button - connect WebSocket, initialize Strudel, and start playing
+  playBtn.addEventListener("click", async () => {
+    // Connect to WebSocket if not already connected
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      connect();
+      // Wait a bit for connection to establish
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
 
-  // Start button - initialize Strudel and play the current parameters
-  startBtn.addEventListener("click", async () => {
-    // Initialize Strudel and get the instance
-    strudelInstance = await initStrudel({
-      prebake: () => samples("github:tidalcycles/dirt-samples"),
-    });
-
-    console.log("Strudel instance:", strudelInstance);
+    // Initialize Strudel and get the instance (only if not already initialized)
+    if (!strudelInstance) {
+      strudelInstance = await initStrudel({
+        prebake: () => samples("github:tidalcycles/dirt-samples"),
+      });
+      console.log("Strudel instance initialized:", strudelInstance);
+    }
 
     // Try to access scheduler - check what's available
     const scheduler =
@@ -612,25 +613,4 @@ $: note("<c5 eb5 g5 d5>")
       }
     }, 50); // Check every 50ms for precision
   }
-
-  // Play button - trigger DJ agent run
-  playBtn.addEventListener("click", () => {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "run" }));
-      console.log("Sent run request to server");
-    } else {
-      // Fallback: try HTTP POST
-      fetch("http://localhost:3001/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ iterations: 1 }),
-      })
-        .then((res) => res.json())
-        .then((data) => console.log("Run triggered:", data))
-        .catch((err) => console.error("Error triggering run:", err));
-    }
-  });
-
-  // Stop button
-  stopBtn.addEventListener("click", () => hush());
 </script>
