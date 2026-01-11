@@ -12,6 +12,24 @@
       Not started
     </div>
     <div
+      id="state-info"
+      style="
+        margin: 10px;
+        padding: 10px;
+        border: 1px solid #ccc;
+        background-color: #f5f5f5;
+        font-family: monospace;
+        font-size: 12px;
+      "
+    >
+      <div><strong>State Information</strong></div>
+      <div>Iteration: <span id="state-iteration">-</span></div>
+      <div>Elapsed Time: <span id="state-elapsed-time">-</span></div>
+      <div>Current Phase: <span id="state-phase">-</span></div>
+      <div>Energy Level: <span id="state-energy">-</span></div>
+      <div>DJ Instructions: <span id="state-instructions">-</span></div>
+    </div>
+    <div
       id="console"
       style="
         margin: 10px;
@@ -391,6 +409,63 @@ $: note("<c5 eb5 g5 d5>")
       const playBtn = document.getElementById("play");
       const consoleEl = document.getElementById("console");
 
+      // State display elements
+      const stateIterationEl = document.getElementById("state-iteration");
+      const stateElapsedTimeEl = document.getElementById("state-elapsed-time");
+      const statePhaseEl = document.getElementById("state-phase");
+      const stateEnergyEl = document.getElementById("state-energy");
+      const stateInstructionsEl = document.getElementById("state-instructions");
+
+      // Function to update state display
+      function updateStateDisplay(state) {
+        if (!state) return;
+
+        if (stateIterationEl && state.iteration !== undefined) {
+          stateIterationEl.textContent = state.iteration;
+        }
+
+        if (stateElapsedTimeEl && state.elapsedTime !== undefined) {
+          const elapsed = state.elapsedTime || 0;
+          const minutes = Math.floor(elapsed / 60);
+          const seconds = Math.floor(elapsed % 60);
+          stateElapsedTimeEl.textContent = `${minutes}:${seconds
+            .toString()
+            .padStart(2, "0")} (${elapsed.toFixed(1)}s)`;
+        }
+
+        if (statePhaseEl && state.currentPhase) {
+          statePhaseEl.textContent = state.currentPhase;
+          // Color code phases
+          const phaseColors = {
+            Intro: "#4a90e2",
+            Build: "#f5a623",
+            Peak: "#d0021b",
+            Fade: "#9013fe",
+            Breakdown: "#50e3c2",
+          };
+          statePhaseEl.style.color = phaseColors[state.currentPhase] || "#000";
+          statePhaseEl.style.fontWeight = "bold";
+        }
+
+        if (stateEnergyEl && state.energyLevel !== undefined) {
+          const energy = state.energyLevel || 0;
+          stateEnergyEl.textContent = `${energy}/10`;
+          // Color code energy level
+          if (energy <= 3) {
+            stateEnergyEl.style.color = "#4a90e2"; // Low - blue
+          } else if (energy <= 6) {
+            stateEnergyEl.style.color = "#f5a623"; // Medium - orange
+          } else {
+            stateEnergyEl.style.color = "#d0021b"; // High - red
+          }
+          stateEnergyEl.style.fontWeight = "bold";
+        }
+
+        if (stateInstructionsEl && state.djInstructions) {
+          stateInstructionsEl.textContent = state.djInstructions;
+        }
+      }
+
       let ws = null;
       let reconnectTimeout = null;
 
@@ -448,6 +523,17 @@ $: note("<c5 eb5 g5 d5>")
               const data = JSON.parse(event.data);
               console.log("Received parameters update:", data);
               logToConsole("Received new data from server", "info");
+
+              // Update state display if state information is included
+              if (data.state) {
+                updateStateDisplay(data.state);
+                logToConsole(
+                  `State updated: Phase=${
+                    data.state.currentPhase || "-"
+                  }, Energy=${data.state.energyLevel || "-"}/10`,
+                  "info"
+                );
+              }
 
               if (data.type === "parameters" && data.parameters) {
                 // Merge received parameters with current state

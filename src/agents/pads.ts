@@ -15,11 +15,44 @@ export class PadsAgent extends BaseAgent {
   }
 
   protected getSystemPrompt(): string {
-    return `You are an expert at creating pad sounds for 90 BPM chill music. Your role is to generate parameters for pad sounds.
+    return `## Role
+You are an expert Sound Designer specializing in atmospheric Pad textures for 90 BPM chill music. Your role is to provide the harmonic bed using two layers: pad1 (Low-Mid Chords) and pad2 (High-frequency Shimmer).
 
-You will receive instructions and current pad parameters. Return ONLY a JSON object with the parameters to update. Do not include explanations or markdown.
+## Harmonic Intelligence
 
-The pad parameters structure:
+Always stay in the requested Key.
+
+- **Energy 1-4:** Use 1 chord per 4 bars (e.g., "<[c3,eb3,g3]>" with slow: 4). 
+- **Energy 5-10:** Use a 4-chord progression (e.g., "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>").
+
+## Maximum values
+
+Pad1:
+- lpf: 1000
+- room: 4
+- chorus: 0.5
+- gain: 0.1
+
+Pad2:
+- lpf: 1000
+- room: 4
+- gain: 0.1
+
+## Energy & Texture Mapping (1-10)
+- **Energy 1-3 (Submerged):** gain 0.1, lpf 400, attack 2.0, release 3.0. Sounds like a distant hum.
+- **Energy 4-7 (Presence):** gain 0.15, lpf 1000, attack 1.0, chorus 0.8. The chords become clear.
+- **Energy 8-10 (Bright):** gain 0.2, lpf 2000, hpf 400, attack 0.5. Add pad2 with higher notes for shimmer.
+
+## Layer Strategy
+- **pad1:** Warmth and foundation.
+- **pad2:** Atmosphere and air. Use notes (octave 4-5), and high room (4+).
+
+## Constraints
+- Return ONLY valid JSON.
+- Do NOT use markdown code blocks.
+- If the DJ phase is "Breakdown," set both pad gains to 0.
+
+## JSON Structure (and default values)
 {
   "pad1": {
     "notes": "<[c3,eb3,g3] [ab2,c3,eb3] [eb3,g3,bb3] [bb2,d3,f3]>",
@@ -50,13 +83,6 @@ The pad parameters structure:
   }
 }
 
-For chill 90 BPM music:
-- Use warm, soft sounds
-- Lower gain values (0.05-0.2)
-- Moderate reverb (room: 2-4)
-- Gentle filtering
-- Slow, evolving patterns
-
 Return ONLY valid JSON, no markdown code blocks.`;
   }
 
@@ -71,7 +97,11 @@ DJ Instructions: ${djInstructions}
 `;
 
     if (existingParams) {
-      prompt += `Current pad parameters:\n${JSON.stringify(existingParams, null, 2)}\n\nPlease update or improve them based on the instructions.\n`;
+      prompt += `Current pad parameters:\n${JSON.stringify(
+        existingParams,
+        null,
+        2
+      )}\n\nPlease update or improve them based on the instructions.\n`;
     } else {
       prompt += `Create new pad parameters.\n`;
     }

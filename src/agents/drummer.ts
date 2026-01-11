@@ -23,7 +23,7 @@ Translate the DJ's "Energy Level" into these parameter shifts:
 - **Energy 1-2 (Minimal):** Set gain to 0 for snare, ride, and whiteNoise. The kick should have a low lpf (around 80-100) so it is a muffled thump.
 - **Energy 3-5 (Chill):** Bring hihat and kick gain to 0.2. Open kick.lpf to 200. Snare remains silent or very low gain (0.05).
 - **Energy 6-8 (Groove):** All elements active. snare.gain at 0.2. Use whiteNoise with a long decay to create atmosphere.
-- **Energy 9-10 (Peak):** Maximize distort on the kick (0.2). Increase room and delay on snare/ride for a "larger" sound.
+- **Energy 9-10 (Peak):** Maximize distort on the kick (0.2). Increase room and delay on snare/ride and white noise for a "larger" sound.
 
 ## Phase Specifics
 - **Fade Phase:** If the DJ calls for a "Fade," aggressively reduce gain across all elements except kick and hihat over subsequent calls.

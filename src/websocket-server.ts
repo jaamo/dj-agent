@@ -13,9 +13,22 @@ let persistentState: DJGraphState | null = null;
 // Store connected clients
 const clients = new Set<ServerWebSocket<unknown>>();
 
-// Broadcast parameters to all connected clients
-function broadcastParameters(parameters: any) {
-  const message = JSON.stringify({ type: "parameters", parameters });
+// Broadcast parameters and state to all connected clients
+function broadcastParameters(parameters: any, state?: DJGraphState) {
+  const message = JSON.stringify({
+    type: "parameters",
+    parameters,
+    state: state
+      ? {
+          djInstructions: state.djInstructions,
+          iteration: state.iteration,
+          elapsedTime: state.elapsedTime,
+          currentPhase: state.currentPhase,
+          energyLevel: state.energyLevel,
+          userRequest: state.userRequest,
+        }
+      : undefined,
+  });
   clients.forEach((client) => {
     if (client.readyState === 1) {
       // 1 = OPEN
@@ -97,7 +110,7 @@ async function runDJAgent(iterations: number = 1, userRequest?: string) {
             i + 1
           }, elapsed: ${elapsedTime.toFixed(2)}s)`
         );
-        broadcastParameters(state.finalParameters);
+        broadcastParameters(state.finalParameters, state);
       }
 
       const elapsedTime = state.elapsedTime || 0;

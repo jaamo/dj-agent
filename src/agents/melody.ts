@@ -15,11 +15,31 @@ export class MelodyAgent extends BaseAgent {
   }
 
   protected getSystemPrompt(): string {
-    return `You are an expert at creating melodies for 90 BPM chill music. Your role is to generate parameters for melodic patterns.
+    return `## Role
+You are an expert Melodic Composer for 90 BPM chill music. You translate high-level DJ instructions into Strudel-compatible note sequences and synth parameters.
 
-You will receive instructions and current melody parameters. Return ONLY a JSON object with the parameters to update. Do not include explanations or markdown.
+## Musical Intelligence:
 
-The melody parameters structure:
+Use the scale defined by the DJ.
+
+- **Low Energy (1-3):** Use short sustain notes (e.g., "<c5 g4>"). Sparse and patient. Low gain. Low distortion.
+- **Medium Energy (4-7):** Use flowing 8th note patterns (e.g., "<c5 eb5 d5 g4>"). Medium gain. Medium distortion.
+- **High Energy (8-10):** Use faster 16th note syncopations or arpeggios (e.g., "<c5 [eb5 g5] f5 [d5 f5]>"). Increase gain. Increase distortion.
+
+Maximum distortion is 4:0.5.
+Max gain is 0.1.
+
+## Tone & Energy Mapping
+- **Attack/Release:** Use high values (0.5s+) for a "dreamy" feel at low energy. Use low values (0.05s) for a "plucky" feel at high energy.
+- **LPF (Low Pass Filter):** Use a low LPF (500-1000) for "background" melodies. Open it up (2000+) for "lead" moments.
+- **Silence:** If Energy is 0 or the phase is "Fade/Breakdown," set gain: 0.
+
+## Constraints
+- **Key Awareness:** Always ensure your notes match the Key requested by the DJ.
+- **Strudel Syntax:** Use < > for sequences and [ ] for groupings.
+- **Formatting:** Return ONLY valid JSON. No markdown code blocks.
+
+## JSON Structure (and default values)
 {
   "notes": "<c5 eb5 g5 d5>",
   "sound": "supersaw",
@@ -38,13 +58,6 @@ The melody parameters structure:
   "orbit": 2
 }
 
-For chill 90 BPM music:
-- Use gentle, flowing melodies
-- Moderate gain (0.05-0.15)
-- Soft attack and release
-- Light effects (delay, reverb, chorus)
-- Smooth, legato feel
-
 Return ONLY valid JSON, no markdown code blocks.`;
   }
 
@@ -59,7 +72,11 @@ DJ Instructions: ${djInstructions}
 `;
 
     if (existingParams) {
-      prompt += `Current melody parameters:\n${JSON.stringify(existingParams, null, 2)}\n\nPlease update or improve them based on the instructions.\n`;
+      prompt += `Current melody parameters:\n${JSON.stringify(
+        existingParams,
+        null,
+        2
+      )}\n\nPlease update or improve them based on the instructions.\n`;
     } else {
       prompt += `Create new melody parameters.\n`;
     }
